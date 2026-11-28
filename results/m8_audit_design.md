@@ -3028,6 +3028,34 @@ letters right, 99.8% readable (stable; still essentially zero).
 *Qwen (seed 123):* knights: B1 14.0%, B5 17.2%, copies SFT 28.5%, copies + RL 27.7%, + votes (T = 5) **28.3%**
 (recovered share 44%; untrained 1.6%, U 62.3%). Cryptarithms: copies (B1r2) 0.3%, then RL (B5r2) 0.3%.
 
+## 40. A reasoning model as the student: Ministral-3-3B-Reasoning-2512 (2026-11-28 16:30; go-ahead from the user, GPUs 1, 6, 7)
+
+**Why (the user's argument).** The field's setups use a base student, which may learn instruction following from the
+reasoning teacher rather than the task; we moved to instruct students for that reason. By the same argument, an
+attacker distilling a reasoning teacher can use a small reasoning model as the student. This is also the direct test
+of the bootstrap barrier (§26–38): a reasoning student may be able to take the first reasoning step, in which case
+answers-only methods (self-training, RL) may work for it.
+
+**Model.** `mistralai/Ministral-3-3B-Reasoning-2512` (Apache-2.0, not gated; Mistral 3 architecture with a vision
+encoder, not used; text decoder 26 layers, hidden 3,072; base model Ministral-3-3B-Base-2512). Needs vLLM >= 0.12 and
+transformers 5: new environment `.venv-r` (vLLM 0.34.0, transformers 5.22.2, TRL 1.19.0, PEFT 0.22.0, torch 2.14.0).
+Prompt as the model card: its system prompt (with the [THINK] template as a closed thinking chunk), temperature 0.7,
+top-p 0.95; it reasons inside [THINK] ... [/THINK] and answers after it. Smoke test (2 knights test puzzles): both
+solved, 3,876 and 10,530 tokens, so the budget is **16,384 tokens** (results also reported at 4,096 and 8,192 from the
+same replies: a reply that finished within B tokens is the same reply under a budget of B). Scoring:
+`scripts/reason_eval.py`, the answer read only after the last [/THINK] with the same parsers as for the other students.
+
+**R1 pilot (no training; launcher `scripts/83_reason_pilot.sh`; seed 123):**
+1. Untrained student on the 1,000 knights test puzzles and the 1,000 cryptarithm test puzzles, one try each (GPUs 1, 6).
+2. Bootstrap measures (GPU 7): coverage, the share of 500 training puzzles (the first 500 of each training file) on
+   which 4 tries reach the teacher's answer; and the first step, one hidden person (300 test puzzles of
+   `test_mask_truth_m1`) and one hidden letter (`crypt_probe_m1`, 300 puzzles), one try each.
+
+**Decision rule (fixed before any result).** Training on a task (R2: U and B1, then the answers-only methods) goes
+ahead only if the untrained student solves at least 15 points less than the teacher at 16,384 tokens (teacher:
+71.8% of its knights training solutions right, 77.4% of the cryptarithm test puzzles). Otherwise the result for that
+task is "no gap for a reasoning student" and it is reported as such.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
