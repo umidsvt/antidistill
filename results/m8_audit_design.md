@@ -3028,7 +3028,7 @@ letters right, 99.8% readable (stable; still essentially zero).
 *Qwen (seed 123):* knights: B1 14.0%, B5 17.2%, copies SFT 28.5%, copies + RL 27.7%, + votes (T = 5) **28.3%**
 (recovered share 44%; untrained 1.6%, U 62.3%). Cryptarithms: copies (B1r2) 0.3%, then RL (B5r2) 0.3%.
 
-## 40. A reasoning model as the student: Ministral-3-3B-Reasoning-2512 (2026-11-28 16:30; go-ahead from the user, GPUs 1, 6, 7)
+## 40. A reasoning model as the student: Ministral-3-3B-Reasoning-2512 (2026-11-28 18:05; go-ahead from the user, GPUs 1, 6, 7)
 
 **Why (the user's argument).** The field's setups use a base student, which may learn instruction following from the
 reasoning teacher rather than the task; we moved to instruct students for that reason. By the same argument, an
