@@ -1,15 +1,15 @@
 # CLAUDE.md — guide for coding agents
 
-## Start here (state of 2026-11-20)
+## Start here (state of 2026-11-28)
 
-**Current direction (meetings of 2026-11-18 and 2026-11-20).** The main aim is an **answers-only fine-tuning method**:
-with only the teacher's released answers, bring an instruction-tuned student (Llama-3.2-3B-Instruct; Qwen2.5-3B-Instruct
-second) as close as possible to the same student trained on the teacher's solutions (U). Phase 0 (m8 §24,
-`results/phase0_results.md`) found no gap on GSM8K/MATH for this student with either teacher, and a 53-point gap on
-the Knights-and-Knaves puzzles, which are now the **main testbed**. Running: a MATH recipe check (full fine-tuning,
-m8 §25.1) and the Phase 1 answers-only baselines on the puzzles (m8 §25.2). Plan and next steps:
-`results/plan_answer_only.md`. Paper draft: `icml2027_answers/` in the paper repo. GPUs: see rule 4 and the user's
-current reservations (GPUs 4–7 not ours until 2026-11-22; GPU 2 kept free for the user's other project).
+**Current direction.** A findings paper (draft `icml2027_answers/` in the paper repo): how far a teacher's released
+answers take an instruction-tuned student, which bounds what answer-preserving anti-distillation defenses can protect.
+Students Llama-3.2-3B-Instruct and Qwen2.5-3B-Instruct; teacher R1-Distill-Qwen-32B; tasks with a gap: the
+Knights-and-Knaves puzzles (m8 §18, §24) and cryptarithms (Reasoning Gym, m8 §34–36); GSM8K/MATH have no gap (§24).
+Results: README "Results so far" and m8 §24–39; every method idea and its result: `results/phase2_ideas.md`. The
+search for a method that teaches reasoning from answers alone ended negative (the bootstrap barrier, m8 §26–38).
+GPUs: rule 4 below and the user's reservations (GPU 2 kept for the user's other project unless the user assigns it).
+Training note: B1's SFT recipe (lr 5e-4) diverges on runs of 800+ steps; copy sets use lr 2e-4 (m8 §37, §39).
 
 **Machine move (2026-10-29).** dspl1 was rebuilt. Only what is in git survived: code, configs, the `results/*.md`
 records and the two hindsight datasets. Every per-problem result file, checkpoint, generated dataset (raw LIMO, Solo,
@@ -75,7 +75,7 @@ it.
    jobs, use PIDs; `pkill -f` patterns can match the shell running them.
 
 **Environments.** `.venv-train` (LLaMA-Factory), `.venv-infer` (vLLM 0.11, Kim et al.'s evaluation), `.venv-dg` (the
-Distillation Game code: vLLM 0.8.5, TRL, PEFT). Build them as in README "Setting up a machine". Distillation Game code
+Distillation Game code: vLLM 0.8.5, TRL, PEFT), `.venv-rg` (Reasoning Gym 0.1.25, CPU only, for building cryptarithms). Build them as in README "Setting up a machine". Distillation Game code
 runs as `PYTHONPATH=third_party/ext/distillation-game/src .venv-dg/bin/python ...`.
 
 **Where results go** (not in git; `outputs` and `saves` point to `/data/umid/antidistill/`). The files from before
@@ -97,6 +97,8 @@ runs as `PYTHONPATH=third_party/ext/distillation-game/src .venv-dg/bin/python ..
 | Phase 0 (m8 §24) | `outputs/phase0/`: `teacher32b_{gsm8k,math}/` (32B teacher; `train_s<seed>.json` with own-answer final lines, originals `train_s<seed>_forced.json`), `I0/`, `S1/` (field teacher), `S2/` (32B teacher), `table.json` (`scripts/phase0_table.py`); puzzles `outputs/kk_step2/students/{untrained_inst,Uinst}_s<seed>/` |
 | MATH recipe check (m8 §25.1) | `outputs/phase0/S2full/math_s123/` (`train_info.json`, `test_8192.json`) |
 | Phase 1 on the puzzles (m8 §25.2) | `outputs/kk_phase1/`: `train_sets/`, `star_s<seed>/` (B2 tries), `students/<B1|B2|...>_s<seed>/` |
+| Phase 2 on the puzzles (m8 §29–39) | `outputs/kk_phase2/`: `sets/` (repair, infill, copies, views), `students/<name>_s<seed>/` (I1–I11, `I6c2_rename*` the lr-2e-4 copies, `Q*` the Qwen students), `refine/` (refinement and renaming votes: `val_*`, `test_*_tta<T>`), `aps/` |
+| Cryptarithms (m8 §34–39) | `outputs/rg_pilot*/` (pilots), `outputs/rg/crypt/`: `T_train/`, `T_test/` (teacher tries), `train_sets/` (U, B1, relabeled copies), `students/<I0|U|B1|B5|B1r|B5r|I13s1>_<B|Q>_s<seed>/`; puzzles in `data/rg/` (in git) |
 
 ---
 

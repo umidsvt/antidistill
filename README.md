@@ -11,12 +11,16 @@ defended solutions and train from the answers alone. The most any such defense c
 between a student trained on the teacher's solutions and the best answers-only student, the **answer floor**. We
 measure that gap in the setups the field uses (it is small or zero) and build a **puzzle testbed** where it is large.
 
-**Current direction (meetings of 2026-11-18 and 2026-11-20).** The main contribution becomes an **answers-only
-fine-tuning method**: using only the teacher's released answers, get an **instruction-tuned student**
-(Llama-3.2-3B-Instruct; Qwen2.5-3B-Instruct second) as close as possible to the same student trained on the teacher's
-solutions. Phase 0 found that GSM8K and MATH leave an instruct student no gap, so the **puzzle testbed is the main
-setting**; the attacker ladder (levels B–D), the audit and the defense results move to the appendix. Plan:
-[results/plan_answer_only.md](results/plan_answer_only.md); Phase 0 write-up:
+**Current state (2026-11-28): a findings paper on how far a teacher's answers take a student.** Two
+instruction-tuned students (Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct), one 32B reasoning teacher
+(R1-Distill-Qwen-32B), and two fresh tasks where the teacher's solutions are worth 42–61 points: **Knights-and-Knaves
+puzzles** and **cryptarithms** (Reasoning Gym, two 4-digit addends, unique solutions). GSM8K and MATH leave the
+instruct student no gap. Findings: on the puzzles the strongest answers-only attacker (answers-only SFT with renamed
+copies, RL, renaming votes) recovers **67%** of the gap (Llama, 3 seeds; Qwen 44%) through a reasoning-free shortcut;
+on cryptarithms every answers-only attacker stays below 0.5%; and no answers-only method we tried teaches the students
+the first reasoning step (the bootstrap barrier). The search for an answers-only method that teaches reasoning (Phase 2,
+m8 §29–38, [results/phase2_ideas.md](results/phase2_ideas.md)) ended negative and is reported in full in the paper's
+appendix. Earlier plan: [results/plan_answer_only.md](results/plan_answer_only.md); Phase 0 write-up:
 [results/phase0_results.md](results/phase0_results.md).
 
 ## Start here
@@ -24,12 +28,12 @@ setting**; the attacker ladder (levels B–D), the audit and the defense results
 | If you are | Read |
 | --- | --- |
 | a coding agent (Claude Code, Codex, ...) | [CLAUDE.md](CLAUDE.md), section "Start here"; Codex and others: [AGENTS.md](AGENTS.md) |
-| picking up the work | [results/plan_answer_only.md](results/plan_answer_only.md) (current plan and next steps), then [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), Part I, for the earlier phases |
+| picking up the work | this README's results, then m8 §24–39 (the answers-only work in time order) and [results/phase2_ideas.md](results/phase2_ideas.md) (every method idea, its rationale and result); [results/plan_answer_only.md](results/plan_answer_only.md) for the original plan |
 | looking for the Phase 0 result (instruct student, GSM8K/MATH/puzzles) | [results/phase0_results.md](results/phase0_results.md) |
 | working on a stronger level-A attacker (RL) | [results/briefing_levelA_rl.md](results/briefing_levelA_rl.md) |
 | looking for a number or a decision rule | [results/m8_audit_design.md](results/m8_audit_design.md): the live design record; every rule is written there before its result (§16–18 for the floor and the testbed) |
 | looking for the LIMO-phase results (defenses, attacks) | [results/REPORT.md](results/REPORT.md) |
-| looking for the paper | private repo https://github.com/ceferisbarov/antidistillation-overleaf, folder `icml2027_answers/` (current framing, from 2026-11-20); earlier drafts `icml2027_testbed/` and `icml2027_audit/` |
+| looking for the paper | private repo https://github.com/ceferisbarov/antidistillation-overleaf, folder `icml2027_answers/` (findings framing of 2026-11-28); earlier drafts `icml2027_testbed/` and `icml2027_audit/` |
 
 ## The argument, in one paragraph
 
@@ -43,7 +47,28 @@ quarter of U − U₀ with a 95% interval over 3 seeds that excludes 0 (m8 §11,
 
 ## Results so far
 
-**Answers-only method, instruct student (2026-11-20; m8 §24–25).**
+**How far the answers go (2026-11-28; m8 §31–39).** Test accuracy (%); Llama means of 3 seeds, Qwen seed 123 on the
+puzzles and 3 seeds on cryptarithms (answers-only rows on cryptarithms: seed 123).
+
+| Student | Knights, Llama | Knights, Qwen | Cryptarithms, Llama | Cryptarithms, Qwen |
+| --- | --- | --- | --- | --- |
+| untrained | 0.8 | 1.6 | 0.0 | 0.0 |
+| teacher's answers only (B1) | 16.9 | 14.0 | 0.1 | 0.1 |
+| B1, then RL (B5) | 25.5 | 17.2 | 0.1 | 0.2 |
+| answers + renamed (relabeled) copies | 35.7 | 28.5 | 0.4 | 0.3 |
+| … then RL, then 5 renaming votes | **36.1** (31.5 to 40.8) | **28.3** | 0.4 | 0.3 |
+| teacher's solutions (U) | 53.9 | 62.3 | 42.0 (34.3 to 49.6) | 52.1 (49.9 to 54.3) |
+| recovered share of the gap | **67%** | 44% | 1% | 0% |
+
+**Why the answers do not teach reasoning (m8 §26–38).** The untrained student reaches the teacher's answer in 8 tries
+on 6.8% (Llama) / 12.2% (Qwen) of the puzzles, about what guessing gives; it cannot take the first reasoning step (one
+unknown given all others: knights 60%, chance 50%; cryptarithms 12–26% of readable replies, chance about 25%), and RL
+from the teacher's answers on that step barely moves it (knights 64%, cryptarithms 13% / 36%). Every curriculum built
+from the answers (infill, repair, guess-then-repair, mixed), scaffolds, step-level answer-pruned search, answer-space
+refinement and RL from untrained Qwen (7.2% against 4.0% for a shuffled-answer control) failed to teach reasoning;
+details in [results/phase2_ideas.md](results/phase2_ideas.md) and m8 §29–38.
+
+**Answers-only baselines, instruct student (2026-11-20; m8 §24–25).**
 
 | Setup | Result | m8 |
 | --- | --- | --- |
@@ -73,6 +98,7 @@ bash scripts/setup_third_party.sh   # upstream clones under third_party/ext/, pl
 bash scripts/setup_envs.sh          # .venv-train (LLaMA-Factory) and .venv-infer (vLLM 0.11, eval)
 bash scripts/setup_env_dg.sh        # .venv-dg: the Distillation Game code and all scripts/dg_*.py
 bash scripts/check_host.sh          # host profile (GPU interconnect, needs .venv-train); read CLAUDE.md §0.5 first
+uv venv .venv-rg --python 3.11 && VIRTUAL_ENV=.venv-rg uv pip install reasoning-gym==0.1.25   # cryptarithm generator
 ```
 
 Model downloads: on dspl1 models go to the lab's shared cache (`HF_HUB_CACHE`, set in `/etc/environment`; do not set
@@ -103,6 +129,19 @@ level A (§9.3) · `38`–`41`, `dg_train_from_traces.py`, `dg_score_vllm.py` th
 combination students for U_ℓ (§11) · `43` the pilot's combination students (§10.1, §11) · `dg_eval_base.py` the
 untrained student.
 
+**Answers-only work (m8 section in brackets).** Knights puzzles: `kk_phase1_sets.py` answers-only sets (B1, controls),
+`kk_star.py` self-training, `kk_grpo.py` GRPO (rewards exact, partial, hidden-person; `--shuffle-targets` control;
+`--rg-teacher` for the second task), `kk_sample.py` tries per puzzle, `kk_decomp.py`, `kk_judge.py`,
+`kk_verify_probe.py`, `kk_repair_probe.py` the gap breakdown and probes (§25–28); `kk_task_sets.py` repair, infill,
+guess and scaffold sets, `kk_hidden_acc.py` infill scoring (§29–31); `kk_views.py` renamed copies, infill views,
+identical copies (§31–32); `kk_refine.py` answer-space refinement and renaming votes (§33, §37); `kk_aps.py`
+answer-pruned stepwise search (§38). Cryptarithms (`.venv-rg` for Reasoning Gym, CPU only): `rg_build.py` puzzles
+(unique solutions, distinct up to renaming), `rg_common.py` answer parsing and scoring, `rg_pilot.py` teacher, students
+and scoring, `rg_sets.py` U and B1 sets, `rg_views.py` relabeled copies, `rg_task_sets.py` infill sets,
+`rg_hidden_acc.py` (§34–38). Launchers: `57`–`63` Phase 0–1, `64`–`72` Phase 2 waves, `73` refinement, `74`, `75`,
+`77` the second-task pilots, `76` Qwen, `78` the second-task build, `79` seeds and attackers, `80` cryptarithm infill
+RL, `81` the lr-2e-4 rerun, `82` Qwen's knights attackers.
+
 **Floor and testbed scripts (m8 section in brackets).** `46` STaR then GRPO, `47` GRPO alone, `48` GRPO with
 stabilizers, all with `dg_rl_base.py` (§13–15) · `49_answer_dist.sh`, `dg_answer_dist.py`, `answer_bits.py` how
 predictable the teacher's answers are (§16) · `kk_make.py` puzzles (Xie et al.'s generator), `50_kk_pilot.sh`,
@@ -126,6 +165,8 @@ new experiment can use it (sampled data will differ from the lost copies):
 | `outputs/setup3_math/` (long-budget teacher, pilot students and scores) | `scripts/39`–`41`, `40_math_pilot.sh` |
 | `outputs/setup2_answers/` (16 tries per problem and owned model) | `scripts/49_answer_dist.sh` |
 | `data/kk/*.jsonl` (puzzles; deterministic given the seeds in m8 §17–18) | `scripts/kk_make.py` |
+| `outputs/kk_phase1/`, `outputs/kk_phase2/` (answers-only students, sets, refinement and votes) | launchers `59`–`82` |
+| `outputs/rg_pilot*/`, `outputs/rg/crypt/` (cryptarithm pilots, teacher tries, sets, students) | launchers `74`–`81`; the puzzles themselves (`data/rg/`) are in git |
 | `outputs/kk_pilot/`, `outputs/kk_step2/` (solutions, training sets, students, scores) | `scripts/50_kk_pilot.sh`, `51_kk_step2.sh` |
 
 The hindsight datasets (`data/defended/limo_hindsight_*.json`, about 5 MB) are in git; use `limo_hindsight_chat.json`
@@ -135,5 +176,6 @@ The hindsight datasets (`data/defended/limo_hindsight_*.json`, about 5 MB) are i
 
 Builds on Kim et al. (arXiv:2603.15500), LIMO (Ye et al., COLM 2025), LLaMA-Factory (Zheng et al., ACL 2024), The
 Distillation Game (Allouah et al., arXiv:2605.22737), Antidistillation Sampling (Savani et al.) and the
-Knights-and-Knaves generator of Xie et al. (arXiv:2410.23123, MIT). See
+Knights-and-Knaves generator of Xie et al. (arXiv:2410.23123, MIT) and Reasoning Gym (Stojanovski et al., Apache-2.0)
+for the cryptarithms. See
 `third_party/*/LICENSE`. Files prefixed `_kim_` are verbatim copies of Kim et al.'s code, kept as references.
