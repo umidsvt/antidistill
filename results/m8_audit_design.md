@@ -3008,6 +3008,26 @@ renamed-copy numbers lack a third seed and Qwen's relabeled-copy attacker has no
 puzzles: Q-B1 14.0%, Q-B5 17.2% (untrained 1.6%, Q-U 62.3%). Qwen B1r2 on cryptarithms: 0.3% solved, 33.6% of
 letters right, 99.8% readable (stable; still essentially zero).
 
+**Final results (2026-11-28 14:17–15:47).**
+
+*Llama, knights puzzles, renamed copies at lr 2e-4 (seeds 123 / 124 / 125; mean, 95% interval):*
+
+| Student | Seeds | Mean |
+| --- | --- | --- |
+| copies, SFT | 36.8 / 35.8 / 34.6 | 35.7 (33.0 to 38.5) |
+| copies, then RL | 36.0 / 35.8 / 33.4 | 35.1 (31.5 to 38.7) |
+| copies, RL, votes (T = 5) | 37.0 / 37.4 / 34.0 | **36.1** (31.5 to 40.8) |
+| B5 with votes (T = 5) | 23.2 / 33.8 / 24.2 | 27.1 (12.5 to 41.6) |
+
+- **Votes:** the rule chose **T = 5** again (validation, I6c2 + RL s123: T = 1 / 3 / 5 → 39.2 / 40.6 / 41.0%).
+- **Recovered share** of the strongest attacker: 69 / 69 / 62% per seed, **67% (56.7 to 76.5)**.
+- With the stable recipe, RL after the copies adds nothing (35.7 → 35.1); votes add about 1 point (and 1.6 to B5).
+- At lr 5e-4 the two non-divergent seeds had reached 39.9 and 42.4% with votes; the paper reports the stable recipe.
+- Seed 124's vote test ran by hand on GPU 1 (its lane waited on GPU 3, taken by another user at about 14:30).
+
+*Qwen (seed 123):* knights: B1 14.0%, B5 17.2%, copies SFT 28.5%, copies + RL 27.7%, + votes (T = 5) **28.3%**
+(recovered share 44%; untrained 1.6%, U 62.3%). Cryptarithms: copies (B1r2) 0.3%, then RL (B5r2) 0.3%.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
