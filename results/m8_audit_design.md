@@ -3118,6 +3118,42 @@ reported as "no gap for a reasoning student" and nothing more runs.
 GPU pairs); training sets U and B1 (`rg_sets.py`); then for the reasoning student, seed 123: I0 on the test puzzles,
 U (`reason_sft.py`, 17,408 tokens) and B1, each scored at 16,384 tokens. Self-training is decided after these.
 
+**R2 results (2026-11-28 22:32 – 2026-11-29 08:50; knights test, seed 123; solve rate at 16,384 / 8,192 / 4,096).**
+
+| Student | 16,384 | 8,192 | 4,096 | Thinking closed | Mean tokens |
+| --- | --- | --- | --- | --- | --- |
+| I0, untrained | 49.1% | 42.5% | 20.0% | 93.0% | 7,068 |
+| **STaR**, self-training without hints | **70.7%** | 62.9% | 29.8% | 88.2% | 6,898 |
+| **U**, the teacher's solutions | **74.1%** | 72.1% | 63.5% | 93.2% | 4,412 |
+
+- **Gap U − I0 = 25.0 points** (≥ 10: the task qualifies for this student); U is above the teacher (71.8%).
+- **STaR recovers 86% of the gap** (21.6 of 25.0 points) from the teacher's answers alone. Its set: the student's own
+  try reaching the teacher's answer on **1,326 of 1,712** answered training puzzles (386 never reached in 4 tries, not
+  trained on; 1,291 of the kept answers are right; mean 5,424 tokens). For Llama the same method gave 2.6% (§25).
+- **B1 diverged in SFT** (lr 5e-4, 216 steps: loss spike to 7.0, final 0.52; 0 of 1,000 answers readable): a failed
+  recipe, not a result.
+- Launcher bug: `84_reason_r2.sh` read `$2` after `shift 3` in its result line, so U's and B1's lines did not print
+  (`set -u`); the runs and their files are complete. Numbers above are from the summary files.
+
+**§41 pilot result (2026-11-29 09:58):** two 5-digit addends: teacher 61% (63% of replies finished, 10,707 tokens),
+student 41%; three 4-digit addends: teacher 56% (58% finished), student 34%. **No level qualifies** (teacher < 70%);
+the launcher stopped as fixed. The teacher is right on 97% of the replies it finishes; the budget limits it.
+
+## 42. Seeds for the reasoning student; B1 at lr 2e-4; cryptarithms with the teacher at 32k tokens (2026-11-29 16:15; go-ahead from the user, all free GPUs)
+
+**Knights, reasoning student** (launcher `scripts/86_reason_seeds.sh`, a queue on GPUs 0–3, each job waiting for a free
+GPU): **B1 at lr 2e-4** (seed 123; the §39 remedy for the divergence), then **seeds 124 and 125** of I0, U and STaR.
+As for the other students, the training sets are fixed (STaR's set is the seed-123 set of R2) and only the training
+and scoring seed changes.
+
+**Cryptarithms, option (c)** (launcher `scripts/87_crypt_hard32k.sh`, GPUs 4–7, tensor parallel 4): the §41 pilot again
+with the teacher at **32,768 tokens** on the same 200 puzzles; the student's pilot result at 16,384 (§41) is kept.
+**Rule** (as §41): a level qualifies if the teacher solves ≥ 70% and the student ≤ teacher − 15; the qualifying level
+with the largest difference is chosen; otherwise "no gap for a reasoning student". If a level qualifies: 2,000 + 1,000
+puzzles (seed 13), the teacher at 32,768 tokens on all of them, the training sets, and I0 on the test puzzles. U and B1
+need training on replies of up to 32k tokens, which the SFT script cannot fit yet (logits over a 131k vocabulary); they
+are set up after the teacher's lengths are known.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
