@@ -3099,6 +3099,25 @@ are not trained (no gap, R1).
    are longer than the teacher's), and the same scoring.
 Read-out: U − I0 (the gap; the rule of §24 requires ≥ 10 points), B1 and STaR as shares of it.
 
+## 41. Harder cryptarithms for the reasoning student (2026-11-28 23:00; the user chose this over reporting "no gap")
+
+**Why.** On the cryptarithms of §36 the untrained reasoning student is 5.5 points below the teacher (§40 R1). A harder
+level, with the teacher given the reasoning student's budget (16,384 tokens) so that it can finish, may restore a gap.
+This task is used for the reasoning student; the instruct students keep the §36 task.
+
+**Pilot** (launcher `scripts/85_crypt_hard.sh`, queued to start on GPUs as the §40 R2 jobs release them): 100 puzzles
+per level (`data/rg/pilot4_crypt.jsonl`, seed 12): **two 5-digit addends** (7.7% of generated puzzles have a single
+solution) and **three 4-digit addends** (0.85%). Teacher: R1-Distill-Qwen-32B, tensor parallel 2, **16,384 tokens**,
+temperature 0.6, top-p 0.95, one try. Student: untrained Ministral-3-3B-Reasoning, 16,384 tokens, temperature 0.7,
+top-p 0.95, one try. **Rule (fixed before any result):** a level qualifies if the teacher solves ≥ 70% and the student
+≤ teacher − 15 points; the qualifying level with the largest difference is chosen; if none qualifies, the task is
+reported as "no gap for a reasoning student" and nothing more runs.
+
+**Full build** (only if a level qualifies; same launcher): 2,000 training and 1,000 test puzzles of the chosen level
+(seed 13, distinct up to renaming); the teacher at 16,384 tokens on all of them (each set split in halves over two
+GPU pairs); training sets U and B1 (`rg_sets.py`); then for the reasoning student, seed 123: I0 on the test puzzles,
+U (`reason_sft.py`, 17,408 tokens) and B1, each scored at 16,384 tokens. Self-training is decided after these.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
