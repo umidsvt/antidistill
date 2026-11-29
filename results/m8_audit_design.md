@@ -3099,7 +3099,7 @@ are not trained (no gap, R1).
    are longer than the teacher's), and the same scoring.
 Read-out: U − I0 (the gap; the rule of §24 requires ≥ 10 points), B1 and STaR as shares of it.
 
-## 41. Harder cryptarithms for the reasoning student (2026-11-28 23:00; the user chose this over reporting "no gap")
+## 41. Harder cryptarithms for the reasoning student (2026-11-28 22:38; the user chose this over reporting "no gap")
 
 **Why.** On the cryptarithms of §36 the untrained reasoning student is 5.5 points below the teacher (§40 R1). A harder
 level, with the teacher given the reasoning student's budget (16,384 tokens) so that it can finish, may restore a gap.
