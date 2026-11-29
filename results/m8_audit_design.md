@@ -3086,7 +3086,7 @@ of memory and it was restarted.
 **Knights one-hidden-person probe (2026-11-28 22:18):** readable 76.3%, the hidden person right on **99.1%** of
 readable replies (Llama 59.8%, Qwen 76.3%, chance 50%). The reasoning student takes the first step.
 
-**R2 on the knights puzzles (2026-11-28 22:45; go-ahead from the user; GPUs 1, 3, 6, 7; seed 123).** Cryptarithms
+**R2 on the knights puzzles (2026-11-28 22:32; go-ahead from the user; GPUs 1, 3, 6, 7; seed 123).** Cryptarithms
 are not trained (no gap, R1).
 1. **U** (GPU 1): `reason_sft.py` on the teacher's 2,000 solutions (`outputs/kk_step2/train_sets/U.jsonl`, wrong and
    cut-off ones included, as for the other students), in the student's [THINK] format; U's recipe (LoRA 128, 3 epochs,
