@@ -5,6 +5,9 @@ first try whose answer equals the teacher's; its text (the student's own [THINK]
 target, written in the <think> form that reason_sft.py reads. Puzzles with no such try are reported, not trained on.
 
     python3 scripts/reason_star_set.py --tries a/tries.jsonl b/tries.jsonl --out outputs/reasoning/sets/star_kk.jsonl
+
+--target majority (m8 §42, the control): the target answer is the student's own majority answer over its readable
+tries (ties: the first seen) instead of the teacher's; the same puzzles (those with a teacher answer), no teacher input.
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ def main() -> int:
     ap.add_argument("--tries", nargs="+", required=True)
     ap.add_argument("--pool", default="data/kk/step2_train.jsonl")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--target", choices=["teacher", "majority"], default="teacher")
     a = ap.parse_args()
     T = {k: v[0]["labels"] for k, v in load_tries(Path("outputs/kk_step2/gen"), "T").items()}
     pool = {r["id"]: r for r in map(json.loads, open(a.pool))}
@@ -37,18 +41,28 @@ def main() -> int:
         if i not in tries:
             no_try.append(i)
             continue
-        hit = next((x for x in tries[i] if x["parsed"] is not None and x["parsed"] == T[i]), None)
+        target = T[i]
+        if a.target == "majority":
+            from collections import Counter
+            readable = [tuple(x["parsed"]) for x in tries[i] if x["parsed"] is not None]
+            if not readable:
+                not_reached.append(i)
+                continue
+            target = list(Counter(readable).most_common(1)[0][0])
+        hit = next((x for x in tries[i] if x["parsed"] is not None and x["parsed"] == target), None)
         if hit is None:
             not_reached.append(i)
             continue
         text = hit["text"].replace("[THINK]", "<think>", 1).replace("[/THINK]", "</think>")
         rows.append({"id": i, "quiz": r["quiz"], "names": r["names"], "text": text,
-                     "correct": T[i] == list(r["solution"]), "tokens": hit["tokens"]})
+                     "correct": hit["parsed"] == list(r["solution"]), "agrees with the teacher": hit["parsed"] == T[i],
+                     "tokens": hit["tokens"]})
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(x) + "\n" for x in rows))
     rep = {"answered puzzles": answered, "kept": len(rows), "not reached": len(not_reached), "no tries": len(no_try),
-           "kept with the right answer": sum(x["correct"] for x in rows),
+           "kept with the right answer": sum(x["correct"] for x in rows), "target": a.target,
+           "kept agreeing with the teacher": sum(x["agrees with the teacher"] for x in rows),
            "mean tokens": round(sum(x["tokens"] for x in rows) / max(len(rows), 1), 1),
            "longest": max((x["tokens"] for x in rows), default=0)}
     out.with_suffix(".report.json").write_text(json.dumps(rep, indent=1))

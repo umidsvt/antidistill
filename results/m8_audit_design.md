@@ -3154,6 +3154,15 @@ puzzles (seed 13), the teacher at 32,768 tokens on all of them, the training set
 need training on replies of up to 32k tokens, which the SFT script cannot fit yet (logits over a 131k vocabulary); they
 are set up after the teacher's lengths are known.
 
+**§42 control, self-training on the student's own majority answers (2026-11-29 16:35; go-ahead from the user).** Is
+STaR's gain from the teacher's answers, or would the reasoning student improve by agreeing with itself (as in
+TTRL-style self-training)? Same tries, same 1,712 puzzles, same recipe as STaR; the target is the student's majority
+answer over its readable tries (ties: first seen) instead of the teacher's (`reason_star_set.py --target majority`).
+Set: **1,642** puzzles kept (70 without a readable try), 1,356 with the right answer (82.6%), 1,186 agreeing with the
+teacher; STaR's set: 1,326 kept, 1,291 right (97.4%). Then `reason_sft.py` (17,408 tokens, seed 123) and scoring at
+16,384 tokens (launcher `scripts/88_reason_selfmaj.sh`, the first free GPU among 0–3). **Reading:** STaR − control is
+what the teacher's answers add beyond self-consistency.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
