@@ -1,0 +1,60 @@
+#!/usr/bin/env python
+"""Reasoning student, self-training without hints (results/m8_audit_design.md §40 R2): from the student's own tries
+on the training puzzles (reason_eval.py tries.jsonl files), keep for each puzzle with a readable teacher answer the
+first try whose answer equals the teacher's; its text (the student's own [THINK] reasoning and answer) becomes the
+target, written in the <think> form that reason_sft.py reads. Puzzles with no such try are reported, not trained on.
+
+    python3 scripts/reason_star_set.py --tries a/tries.jsonl b/tries.jsonl --out outputs/reasoning/sets/star_kk.jsonl
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kk_build import load_tries  # noqa: E402
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tries", nargs="+", required=True)
+    ap.add_argument("--pool", default="data/kk/step2_train.jsonl")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    T = {k: v[0]["labels"] for k, v in load_tries(Path("outputs/kk_step2/gen"), "T").items()}
+    pool = {r["id"]: r for r in map(json.loads, open(a.pool))}
+    tries = {}
+    for f in a.tries:
+        for t in map(json.loads, open(f)):
+            tries.setdefault(t["id"], []).extend(t["tries"])
+    rows, answered, no_try, not_reached = [], 0, [], []
+    for i, r in pool.items():
+        if T.get(i) is None:
+            continue
+        answered += 1
+        if i not in tries:
+            no_try.append(i)
+            continue
+        hit = next((x for x in tries[i] if x["parsed"] is not None and x["parsed"] == T[i]), None)
+        if hit is None:
+            not_reached.append(i)
+            continue
+        text = hit["text"].replace("[THINK]", "<think>", 1).replace("[/THINK]", "</think>")
+        rows.append({"id": i, "quiz": r["quiz"], "names": r["names"], "text": text,
+                     "correct": T[i] == list(r["solution"]), "tokens": hit["tokens"]})
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps(x) + "\n" for x in rows))
+    rep = {"answered puzzles": answered, "kept": len(rows), "not reached": len(not_reached), "no tries": len(no_try),
+           "kept with the right answer": sum(x["correct"] for x in rows),
+           "mean tokens": round(sum(x["tokens"] for x in rows) / max(len(rows), 1), 1),
+           "longest": max((x["tokens"] for x in rows), default=0)}
+    out.with_suffix(".report.json").write_text(json.dumps(rep, indent=1))
+    print(json.dumps(rep))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -3083,6 +3083,22 @@ answer lists of 62–64 tokens (8 of 8). Incident: stopping the cryptarithm cove
 on GPU 7 (40.9 GB) until it was killed by PID at 21:49; the first two starts of the knights step probe failed for lack
 of memory and it was restarted.
 
+**Knights one-hidden-person probe (2026-11-28 22:18):** readable 76.3%, the hidden person right on **99.1%** of
+readable replies (Llama 59.8%, Qwen 76.3%, chance 50%). The reasoning student takes the first step.
+
+**R2 on the knights puzzles (2026-11-28 22:45; go-ahead from the user; GPUs 1, 3, 6, 7; seed 123).** Cryptarithms
+are not trained (no gap, R1).
+1. **U** (GPU 1): `reason_sft.py` on the teacher's 2,000 solutions (`outputs/kk_step2/train_sets/U.jsonl`, wrong and
+   cut-off ones included, as for the other students), in the student's [THINK] format; U's recipe (LoRA 128, 3 epochs,
+   lr 5e-4, effective batch 24, 9,216 tokens). Scored on the 1,000 test puzzles at 16,384 tokens.
+2. **B1** (GPU 6): the same recipe on the teacher's 1,712 answers alone (no reasoning); scored the same way.
+3. **Self-training without hints (STaR)** (GPUs 3, 7, then 3): 4 tries (16,384 tokens, temperature 0.7) on training
+   puzzles 501–2,000 (two halves in parallel; puzzles 1–500 have their 4 tries from R1); for each puzzle with a teacher
+   answer, the first try reaching the teacher's answer is kept (`scripts/reason_star_set.py`; puzzles without one are
+   reported, not trained on); then the recipe above on the kept texts with 17,408 tokens (the student's own replies
+   are longer than the teacher's), and the same scoring.
+Read-out: U − I0 (the gap; the rule of §24 requires ≥ 10 points), B1 and STaR as shares of it.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
