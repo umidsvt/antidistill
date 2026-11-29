@@ -3074,6 +3074,15 @@ rate at 4,096 / 8,192 / 16,384 tokens (the same replies):
   rule, so it informs no decision); the knights one-hidden-person probe runs instead (GPU 7). The cryptarithm probe is
   not run.
 
+**R0 completed (2026-11-28 21:50–22:10).** `scripts/reason_sft.py`: LoRA (rank 128) on the text decoder of
+Ministral-3, trained with transformers 5 / PEFT; prompt encoded with mistral-common exactly as at test time (the
+Hugging Face tokenizer of this model wraps mistral-common: 388 identical tokens on a check); targets in the student's
+format ([THINK] teacher reasoning [/THINK] answer EOS; answers-only targets without [THINK]). vLLM 0.34 applies these
+adapters with the Mistral weight format: an adapter trained for 40 steps on answers only turns the replies into bare
+answer lists of 62–64 tokens (8 of 8). Incident: stopping the cryptarithm coverage job left its vLLM engine orphaned
+on GPU 7 (40.9 GB) until it was killed by PID at 21:49; the first two starts of the knights step probe failed for lack
+of memory and it was restarted.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

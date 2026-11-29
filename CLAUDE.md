@@ -67,7 +67,9 @@ it.
    and first stop their own engine processes (`hard_exit` in `scripts/dg_*.py`, `scripts/38_math_long_teacher.py`).
    A job started before that fix can leave an orphaned engine (parent PID 1) holding a GPU, which blocks every queue
    waiting on that GPU. Find and stop such orphans of your own scripts with
-   `pkill -u $USER -P 1 -f "scripts/(dg_star|38_math_long_teacher|dg_score_vllm)\.py"`.
+   `pkill -u $USER -P 1 -f "scripts/(dg_star|38_math_long_teacher|dg_score_vllm)\.py"`. The same holds in `.venv-r` (vLLM 0.34):
+   stopping a scoring script by PID leaves its `VLLM::EngineCore` child running; stop that child too (find it with
+   `nvidia-smi --query-compute-apps=pid` and `ps -o ppid=`), or a restarted job dies for lack of memory.
 7. **Numbers come from stored per-problem files**, never from logs. Record each result in m8 with its rule's verdict,
    then in the paper.
 8. **Writing:** plain and specific, every claim with its number and seeds; no filler words.

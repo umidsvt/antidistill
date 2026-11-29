@@ -99,6 +99,7 @@ bash scripts/setup_envs.sh          # .venv-train (LLaMA-Factory) and .venv-infe
 bash scripts/setup_env_dg.sh        # .venv-dg: the Distillation Game code and all scripts/dg_*.py
 bash scripts/check_host.sh          # host profile (GPU interconnect, needs .venv-train); read CLAUDE.md §0.5 first
 uv venv .venv-rg --python 3.11 && VIRTUAL_ENV=.venv-rg uv pip install reasoning-gym==0.1.25   # cryptarithm generator
+uv venv .venv-r --python 3.12 && VIRTUAL_ENV=.venv-r uv pip install "vllm==0.34.0" "transformers>=5.16.1,<5.23" trl peft accelerate datasets mistral-common psutil   # reasoning student (Ministral-3)
 ```
 
 Model downloads: on dspl1 models go to the lab's shared cache (`HF_HUB_CACHE`, set in `/etc/environment`; do not set
