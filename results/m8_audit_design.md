@@ -3056,6 +3056,24 @@ ahead only if the untrained student solves at least 15 points less than the teac
 71.8% of its knights training solutions right, 77.4% of the cryptarithm test puzzles). Otherwise the result for that
 task is "no gap for a reasoning student" and it is reported as such.
 
+**R1 results (2026-11-28 20:08–21:35; `outputs/reasoning/`; untrained Ministral-3-3B-Reasoning, seed 123).** Solve
+rate at 4,096 / 8,192 / 16,384 tokens (the same replies):
+
+| Task | 4,096 | 8,192 | 16,384 | Thinking closed | Mean tokens | Teacher (8,192) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knights (1,000 test) | 20.0% | 42.5% | **49.1%** (7 people 55.6, 8 people 42.6) | 93.0% | 7,068 | 71.8% |
+| Cryptarithms (1,000 test) | 3.7% | 44.3% | **71.9%** | 75.8% | 10,145 | 77.4% |
+
+- **Rule verdicts.** Knights: 71.8 − 49.1 = 22.7 points ≥ 15, **R2 qualifies**. Cryptarithms: 77.4 − 71.9 = 5.5 < 15,
+  **no gap for a reasoning student** at 16,384 tokens. (At the teacher's own budget of 8,192 tokens the student solves
+  44.3%, 33 points below the teacher; the rule was fixed at 16,384, the budget the student needs, and stands.)
+- **Coverage on the knights puzzles: the bootstrap barrier is absent for this student.** In 4 tries it reaches the
+  teacher's answer on **359 of 438** of the first 500 training puzzles that have a teacher answer (82.0%; 50.3% per
+  try), against 6.8% in 8 tries for Llama-3.2-3B-Instruct and 12.2% for Qwen2.5-3B-Instruct.
+- The cryptarithm coverage run was stopped at 21:39 after 20 of 2,000 tries (estimated 17 hours; cryptarithms fail the
+  rule, so it informs no decision); the knights one-hidden-person probe runs instead (GPU 7). The cryptarithm probe is
+  not run.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
