@@ -43,7 +43,11 @@ def user_text(task: str, row: dict) -> str:
 
 
 def answer_part(text: str) -> str | None:
-    return text.rsplit("[/THINK]", 1)[1] if "[/THINK]" in text else None
+    """After the last [/THINK]; the whole reply if it never opens [THINK] (an answers-only student, m8 §42 fix);
+    None if the thinking opens and never closes."""
+    if "[/THINK]" in text:
+        return text.rsplit("[/THINK]", 1)[1]
+    return None if "[THINK]" in text else text
 
 
 def score(task: str, row: dict, text: str):

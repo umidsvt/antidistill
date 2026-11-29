@@ -3163,6 +3163,24 @@ teacher; STaR's set: 1,326 kept, 1,291 right (97.4%). Then `reason_sft.py` (17,4
 16,384 tokens (launcher `scripts/88_reason_selfmaj.sh`, the first free GPU among 0–3). **Reading:** STaR − control is
 what the teacher's answers add beyond self-consistency.
 
+**§42 interim (2026-11-29 18:42–19:10).**
+- **Cryptarithms with the teacher at 32,768 tokens: no level qualifies.** Two 5-digit addends: teacher 59% (72% of
+  replies finished, 15,827 tokens), student 41%; three 4-digit addends: teacher 57% (71% finished, 16,961 tokens),
+  student 34%. More replies finish than at 16,384 (63%, 58%) but accuracy does not rise: at these levels the teacher's
+  skill, not its budget, is the limit. The launcher stopped as fixed. **Cryptarithms: no gap for a reasoning student**,
+  with the teacher at 8,192 (§40), 16,384 (§41) and 32,768 tokens (here).
+- **Scoring bug in `reason_eval.py`, fixed.** It read the answer only after [/THINK]; a reply that never opens [THINK]
+  (an answers-only student) counted as unreadable. Fixed: such a reply is read whole; a reply that opens [THINK] and
+  never closes it still has no answer. Every stored run was rescored from its replies (`scripts/reason_rescore.py`;
+  the old files kept as `summary_v1.json`, `tries_v1.jsonl`): **only B1 at lr 2e-4 changes, from 0.0% to 35.3%**; I0,
+  U, STaR, the coverage tries, the step probe and the cryptarithm runs are identical (every reply opens [THINK]).
+- **B1 at lr 5e-4 did diverge** (loss spike to 7.0): all 1,000 replies name people who are not in the puzzle (lr 2e-4:
+  none). **B1 at lr 2e-4: 35.3%**, below the untrained student's 49.1%: answers-only fine-tuning makes this student
+  answer without thinking and loses accuracy, while STaR keeps its reasoning (70.7%).
+- Scheduling: from 18:44 the queue also runs on GPUs 4–7 (a second worker set on the same queue); the two jobs held by
+  workers waiting on GPUs 0–1 (another user's) were moved to `scripts/89_reason_moved.sh` (U s125 on GPU 7, STaR s124
+  on the next free GPU); the control runs on GPU 6.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
