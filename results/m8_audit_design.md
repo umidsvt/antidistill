@@ -3181,6 +3181,26 @@ what the teacher's answers add beyond self-consistency.
   workers waiting on GPUs 0–1 (another user's) were moved to `scripts/89_reason_moved.sh` (U s125 on GPU 7, STaR s124
   on the next free GPU); the control runs on GPU 6.
 
+**§42 results (2026-11-29 19:17–23:12; knights test, solve rate at 16,384 tokens; 95% intervals with t, 2 df).**
+
+| Student (Ministral-3-3B-Reasoning) | s123 / s124 / s125 | Mean |
+| --- | --- | --- |
+| I0, untrained | 49.1 / 48.0 / 46.7 | 47.9 (44.9 to 50.9) |
+| B1, answers only (lr 2e-4) | 35.3 / – / – | – |
+| **SelfMaj, self-training on its own majority answers (no teacher)** | **69.0** / – / – | – |
+| STaR, self-training on the teacher's answers | 70.7 / 70.1 / 68.5 | **69.8** (66.9 to 72.6) |
+| U, the teacher's solutions | 74.1 / 72.5 / 74.4 | **73.7** (71.1 to 76.2) |
+
+- Gap U − I0 = **25.7 points** (21.5 to 30.0). STaR recovers **85%** of it (70.5 to 99.7); U − STaR = 3.9 points
+  (−0.6 to 8.4).
+- **The control changes the reading.** Without any teacher input, self-training on the student's own majority answers
+  reaches **69.0%** (seed 123), 80% of the gap; the teacher's answers add **1.7 points** over it on the same seed.
+  For this student most of STaR's gain is self-improvement from its own reasoning, not learning from the teacher's
+  answers. What the teacher contributes: about 2 points through its answers and about 4 more through its solutions.
+  In the terms of the attacker ladder (§9.3), the reasoning student is an attacker that barely needs the teacher on
+  these puzzles; what a defense could protect is about 4 points.
+- One seed for the control; its seeds 124–125 would give an interval for STaR − SelfMaj (not run yet).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
