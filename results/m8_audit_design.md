@@ -3222,6 +3222,25 @@ column of Table 1 and Figures 3–4 as 3-seed means.
 **§42 addition, result (2026-11-30 20:47):** B1 for the reasoning student on cryptarithms (lr 2e-4, seed 123): **0.5%**
 (99.5% readable, 19.5 tokens), against 71.9% untrained: trained on the answers alone it stops reasoning and guesses.
 
+**§42 additions, result (2026-11-30 23:43; `scripts/reason_table.py`, from the stored summaries; knights test at
+16,384 tokens; 95% t intervals, 2 df).**
+
+| Student (Ministral-3-3B-Reasoning) | s123 / s124 / s125 | Mean | Recovered share |
+| --- | --- | --- | --- |
+| I0, untrained | 49.1 / 48.0 / 46.7 | 47.9 (44.9 to 50.9) | 0 |
+| B1, answers only (lr 2e-4) | 35.3 / 39.2 / 33.2 | **35.9** (28.3 to 43.5) | −47% |
+| **SelfMaj, own majority answers (no teacher)** | 69.0 / 71.0 / 71.0 | **70.3** (67.5 to 73.2) | **87%** (69.3 to 104.9) |
+| STaR, the teacher's answers | 70.7 / 70.1 / 68.5 | 69.8 (66.9 to 72.6) | 85% (70.5 to 99.7) |
+| U, the teacher's solutions | 74.1 / 72.5 / 74.4 | 73.7 (71.1 to 76.2) | 100% |
+
+- **STaR − SelfMaj, seed-paired: −0.6 points (−5.8 to 4.7).** With three seeds the teacher's answers add nothing
+  measurable over the student's own majority answers; seed 123's +1.7 (§42 results) was noise. U − SelfMaj = 3.3
+  (−1.1 to 7.8), U − STaR = 3.9 (−0.6 to 8.4). The reading of §42 holds and is sharper: this student's gain from
+  self-training is self-improvement; what a defense could protect is the 3–4 points that only the solutions add.
+- B1 − I0, seed-paired: −12.0 points (−19.0 to −5.1): answers-only fine-tuning makes this student worse on every seed.
+- Paper: Table 3 and the text now use the 3-seed control (\rSelf 70.3, share 87%, STaR − SelfMaj −0.6) and B1 35.9;
+  Figure 4's reasoning row shows 87% with no teacher and −2 share points from the teacher's answers.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
