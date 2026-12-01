@@ -83,7 +83,13 @@ def generate(a) -> int:
 
     cfg = splits_by_seed(a.dataset)[SEEDS[0]]["cfg"]
     set_seed(a.seed)
-    items = work_items(a.dataset, a.items_seed)[a.shard::a.nshards]
+    items = work_items(a.dataset, a.items_seed)
+    if a.no_test:
+        items = [it for it in items if it["split"] == "train"]
+    if a.exclude_file:   # problems already sampled with this sampling seed (m8 §43 stage 2)
+        done = {r["problem"] for r in json.loads(Path(a.exclude_file).read_text())}
+        items = [it for it in items if it["problem"] not in done]
+    items = items[a.shard::a.nshards]
     if a.limit:  # smoke tests only
         items = items[:a.limit]
     fmt = format_prompt_gsm8k if a.dataset == "gsm8k" else format_prompt_math
@@ -141,6 +147,8 @@ def generate(a) -> int:
 def merge(a) -> int:
     out = Path(a.out)
     rows = [r for i in range(a.nshards) for r in json.loads((out / f"shard{i}of{a.nshards}.json").read_text())]
+    for extra in a.merge_extra:   # shards of the same sampling seed written elsewhere (m8 §43 stage 2)
+        rows += json.loads(Path(extra).read_text())
     train = {r["problem"]: r for r in rows if r["split"] == "train"}
     test = [r for r in rows if r["split"] == "test"]
     by_seed = splits_by_seed(a.dataset)
@@ -195,6 +203,9 @@ if __name__ == "__main__":
     ap.add_argument("--merge", action="store_true")
     ap.add_argument("--items-seed", type=int, default=0, help="only this seed's training problems (m8 §43)")
     ap.add_argument("--no-custom-allreduce", action="store_true")
+    ap.add_argument("--no-test", action="store_true", help="training problems only")
+    ap.add_argument("--exclude-file", default="", help="skip the problems of this solution file")
+    ap.add_argument("--merge-extra", nargs="*", default=[], help="more shard files to merge in")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     if args.merge:

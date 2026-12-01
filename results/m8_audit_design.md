@@ -3317,6 +3317,26 @@ top-p 0.95, seed 123, its own system prompt and, as the user turn, the setup's s
 this student only where its untrained accuracy at 16,384 tokens is at most the teacher's minus 15 (GSM8K: 96.6 − 15 =
 81.6%; MATH: 93.3 − 15 = 78.3%); otherwise the setup leaves it no room for a gap of the size the rule needs.
 
+**§43 stage 2 (2026-12-01 18:30; go-ahead from the user: "start stage 2 automatically after the sweep").** Launcher
+`scripts/94_stage2.sh`, written before any stage-1 result:
+- **Recipe:** `scripts/sweep_choose.py` applies the stage-1 rule to the validation scores of L1–L6 and F7 once all are
+  in (or failed), and writes `outputs/phase0/sweep_math_s123/best_recipe.json`. Full fine-tuning of the 8B student does
+  not fit one 46 GB GPU, so if F7 wins, the 8B student uses the best LoRA variant (same tie rule among LoRA variants).
+- **Students:** Llama-3.2-3B-Instruct (`unsloth/`), Qwen2.5-3B-Instruct, Llama-3.1-8B-Instruct (the shared cache's
+  `meta-llama/` snapshot, offline); MATH and GSM8K; seeds 123–125, each seed with its own training problems (the
+  setup's split, as in §24); the 32B teacher's solutions; cut-off solutions dropped. Llama-3.2-3B on MATH seed 123 is
+  the sweep's best variant itself. The MATH recipe is used unchanged on GSM8K.
+- **Untrained students:** Qwen2.5-3B-Instruct and Llama-3.1-8B-Instruct on both test sets, sampling seeds 123–125
+  (`dg_score_vllm.py --tokenizer`, 8,192 tokens), as Llama-3.2-3B's I0 in §24.
+- **More teacher samples, only if the best recipe uses 3:** sampling seeds 1001 and 1002 for the MATH training
+  problems of seeds 124–125 that seed 123 lacks (2,221 problems; `dg_teacher_vllm.py --no-test --exclude-file`, merged
+  with the seed-123 samples by `--merge-extra`; the merge was checked to rebuild the stored per-seed files exactly) and
+  for all 7,252 GSM8K training problems; own-answer final lines by `dg_own_final.py`.
+- **Smoke tests first:** one training step for Qwen2.5-3B and Llama-3.1-8B on the 24 longest finished MATH solutions
+  (memory at the 9,216-token cut-off); a student whose smoke test fails is not run, and this is reported.
+- **Rule (§24, unchanged):** per student and dataset, a gap if U − I0 ≥ 10 points with a 95% interval (t, seed-paired)
+  above 0. Out: `outputs/phase0/stage2/` (`<l3b|q3b|l8b>_<math|gsm8k>_s<seed>/`, `I0_*.json`).
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2

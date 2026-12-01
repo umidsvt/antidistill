@@ -42,6 +42,7 @@ def main() -> int:
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--split", choices=["test", "val"], default="test")
+    ap.add_argument("--tokenizer", default="", help="the untrained student's tokenizer (m8 §43 stage 2)")
     ap.add_argument("--n-val", type=int, default=500)
     a = ap.parse_args()
 
@@ -60,7 +61,7 @@ def main() -> int:
         items = [test[i] for i in range(len(test))][: a.limit or None]
     else:
         items = val_items(cfg, a.n_val)[: a.limit or None]
-    tok_src = a.model if (Path(a.model) / "tokenizer_config.json").exists() else cfg.model.student_tokenizer
+    tok_src = a.tokenizer or (a.model if (Path(a.model) / "tokenizer_config.json").exists() else cfg.model.student_tokenizer)
     tok = AutoTokenizer.from_pretrained(tok_src)
 
     def ids_of(raw):
