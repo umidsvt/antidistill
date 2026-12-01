@@ -9,6 +9,10 @@ answer is read only after the last [/THINK] (no answer if the thinking never clo
 other students (kk_pilot.parse_labels, rg_common.parse). One run at --max-tokens also gives the result at any smaller
 budget: a reply that finished within B tokens is the same reply under a budget of B.
 
+--task gsm8k|math (m8 §43): setup 2's test problems exported by scripts/dg_export_problems.py (data/dg/*.jsonl); the
+user turn is the setup's system text, then the problem. This venv lacks the setup's checker, so nothing is scored
+here ("scored here": false); scripts/reason_dg_score.py scores tries.jsonl with it in .venv-dg.
+
     CUDA_VISIBLE_DEVICES=1 .venv-r/bin/python scripts/reason_eval.py --task kk --puzzles data/kk/step2_test.jsonl \
         --out outputs/reasoning/I0_kk_s123 --max-tokens 16384
 """
@@ -39,6 +43,8 @@ def system_message(model: str) -> dict:
 
 
 def user_text(task: str, row: dict) -> str:
+    if task in ("gsm8k", "math"):
+        return "\n".join(m["content"].strip() for m in row["messages"])
     return f"{INSTRUCTION}\n### Question: {row['quiz']}" if task == "kk" else row["question"]
 
 
@@ -54,6 +60,8 @@ def score(task: str, row: dict, text: str):
     part = answer_part(text)
     if part is None:
         return None, False, 0.0
+    if task in ("gsm8k", "math"):   # scored later with the setup's checker (reason_dg_score.py)
+        return part, False, 0.0
     if task == "kk":
         lab = parse_labels(part, row["names"], reasoning=False)
         sol = list(row["solution"])
@@ -65,7 +73,7 @@ def score(task: str, row: dict, text: str):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", choices=["kk", "crypt"], required=True)
+    ap.add_argument("--task", choices=["kk", "crypt", "gsm8k", "math"], required=True)
     ap.add_argument("--puzzles", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--model", default=MODEL)
@@ -99,7 +107,7 @@ def main() -> None:
     t0 = time.time()
     outs = llm.chat(convs, sp, lora_request=lora)
     budgets = [int(x) for x in a.budgets.split(",") if x] + [a.max_tokens]
-    group = (lambda r: str(r["n_people"])) if a.task == "kk" else (lambda r: r["level"])
+    group = (lambda r: str(r["n_people"])) if a.task == "kk" else (lambda r: str(r.get("level", "all")))
     per = defaultdict(lambda: defaultdict(float))
     with (out / "tries.jsonl").open("w") as f:
         for r, o in zip(rows, outs):
@@ -129,7 +137,8 @@ def main() -> None:
         for b in budgets:
             d[f"solve rate @{b}"] = round(s[f"correct@{b}"] / n, 4)
         return d
-    summary = {"model": a.model, "adapter": a.adapter or None, "task": a.task, "k": a.k, "max_tokens": a.max_tokens,
+    summary = {"model": a.model, "adapter": a.adapter or None, "task": a.task, "puzzles_file": a.puzzles,
+               "scored here": a.task in ("kk", "crypt"), "k": a.k, "max_tokens": a.max_tokens,
                "temperature": a.temperature, "top_p": a.top_p, "seed": a.seed, "all": summ(tot),
                "by group": {g: summ(s) for g, s in sorted(per.items())}, "minutes": round((time.time() - t0) / 60, 1)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))

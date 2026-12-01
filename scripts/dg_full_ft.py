@@ -30,7 +30,8 @@ from pathlib import Path
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    ap.add_argument("--traces", required=True)
+    ap.add_argument("--traces", required=True, nargs="+", help="several files: concatenated (same problems)")
+    ap.add_argument("--drop-unfinished", action="store_true", help="drop solutions the teacher did not finish (m8 §43)")
     ap.add_argument("--student", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--lr", type=float, default=1e-5)
@@ -56,9 +57,18 @@ def main() -> int:
 
     cfg = FullConfig.from_yaml(a.config)
     set_seed(cfg.run.seed)
-    rows = json.loads(Path(a.traces).read_text())
-    if not a.smoke_longest and len(rows) != cfg.data.train_size:
-        raise SystemExit(f"{a.traces}: {len(rows)} solutions, expected {cfg.data.train_size}")
+    rows, ids = [], None
+    for f in a.traces:
+        part = json.loads(Path(f).read_text())
+        if not a.smoke_longest and len(part) != cfg.data.train_size:
+            raise SystemExit(f"{f}: {len(part)} solutions, expected {cfg.data.train_size}")
+        these = sorted(r["example_id"] for r in part)
+        if ids is not None and these != ids:
+            raise SystemExit(f"{f}: not the same problems as {a.traces[0]}")
+        ids, rows = these, rows + part
+    n_given = len(rows)
+    if a.drop_unfinished:
+        rows = [r for r in rows if r["finished"]]
 
     # tokenizer and model as load_student_model, without LoRA and in fp32
     tok = AutoTokenizer.from_pretrained(a.student, trust_remote_code=True, padding_side="left")
@@ -117,7 +127,7 @@ def main() -> int:
     t0 = time.time()
     torch.cuda.reset_peak_memory_stats()
     result = trainer.train()
-    info = {"traces": a.traces, "n": len(texts), "student": a.student, "seed": cfg.run.seed, "method": "full fine-tuning",
+    info = {"traces": a.traces, "n": len(texts), "n_given": n_given, "dropped_unfinished": n_given - len(rows), "student": a.student, "seed": cfg.run.seed, "method": "full fine-tuning",
             "lr": a.lr, "optim": a.optim, "epochs": args.num_train_epochs, "accum": a.accum, "max_length": a.max_length,
             "over_max_length": sum(n > a.max_length for n in n_tokens), "max_tokens": max(n_tokens),
             "train_loss": result.training_loss, "train_minutes": round((time.time() - t0) / 60, 1),

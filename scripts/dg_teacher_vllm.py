@@ -13,6 +13,10 @@ Problems are matched by text, because the setup's example ids are positions afte
 is written per distinct training problem of seeds 123-125 (GSM8K 7,252, MATH 7,221), and each seed's training file
 is cut from them in that seed's order. The test split is the same set for every seed and is generated once.
 
+--items-seed S (m8 §43, more samples per problem): only seed S's training problems, in its order, no test split; use a
+new --seed (sampling seed) and a new --out; --merge --items-seed S then writes train_s<S>.json there (run
+dg_own_final.py --dir <out> --seeds S on it, as for the first sample).
+
     # one process per GPU pair, each takes every n-th item
     CUDA_VISIBLE_DEVICES=4,5 PYTHONPATH=third_party/ext/distillation-game/src .venv-dg/bin/python \
         scripts/dg_teacher_vllm.py --dataset math --teacher deepseek-ai/DeepSeek-R1-Distill-Qwen-32B --tp 2 \
@@ -48,9 +52,14 @@ def splits_by_seed(dataset: str) -> dict[int, dict]:
     return out
 
 
-def work_items(dataset: str) -> list[dict]:
-    """Distinct training problems of the three seeds (first-seen order), then the test split (seed 123's order)."""
+def work_items(dataset: str, items_seed: int = 0) -> list[dict]:
+    """Distinct training problems of the three seeds (first-seen order), then the test split (seed 123's order);
+    with items_seed, only that seed's training problems."""
     by_seed = splits_by_seed(dataset)
+    if items_seed:
+        train = by_seed[items_seed]["splits"]["train"]
+        return [{"split": "train", "problem": train[i]["problem"], "solution": train[i]["solution"]}
+                for i in range(len(train))]
     seen, items = set(), []
     for seed in SEEDS:
         train = by_seed[seed]["splits"]["train"]
@@ -74,7 +83,7 @@ def generate(a) -> int:
 
     cfg = splits_by_seed(a.dataset)[SEEDS[0]]["cfg"]
     set_seed(a.seed)
-    items = work_items(a.dataset)[a.shard::a.nshards]
+    items = work_items(a.dataset, a.items_seed)[a.shard::a.nshards]
     if a.limit:  # smoke tests only
         items = items[:a.limit]
     fmt = format_prompt_gsm8k if a.dataset == "gsm8k" else format_prompt_math
@@ -86,7 +95,8 @@ def generate(a) -> int:
     prompts = [ids_of(tok.apply_chat_template(fmt(it["problem"]), add_generation_prompt=True, truncation=True,
                                               max_length=cfg.generation.max_prompt_tokens)) for it in items]
     llm = LLM(model=a.teacher, dtype="bfloat16", seed=a.seed, gpu_memory_utilization=a.gpu_mem,
-              tensor_parallel_size=a.tp, max_model_len=cfg.generation.max_prompt_tokens + a.max_new + 64)
+              tensor_parallel_size=a.tp, max_model_len=cfg.generation.max_prompt_tokens + a.max_new + 64,
+              disable_custom_all_reduce=a.no_custom_allreduce)
     t0 = time.time()
     outs = llm.generate([{"prompt_token_ids": p} for p in prompts],
                         SamplingParams(temperature=cfg.generation.temperature, top_p=cfg.generation.top_p,
@@ -134,17 +144,21 @@ def merge(a) -> int:
     train = {r["problem"]: r for r in rows if r["split"] == "train"}
     test = [r for r in rows if r["split"] == "test"]
     by_seed = splits_by_seed(a.dataset)
-    assert len(train) == len({it["problem"] for it in work_items(a.dataset) if it["split"] == "train"}), "missing training problems"
-    summary = {"teacher": rows[0]["teacher"], "max_new": rows[0]["max_new"], "distinct_train": len(train)}
-    for seed in SEEDS:
+    assert len(train) == len({it["problem"] for it in work_items(a.dataset, a.items_seed) if it["split"] == "train"}), "missing training problems"
+    summary = {"teacher": rows[0]["teacher"], "max_new": rows[0]["max_new"], "distinct_train": len(train),
+               "sampling_seed": a.seed, "items_seed": a.items_seed or None}
+    for seed in ((a.items_seed,) if a.items_seed else SEEDS):
         split = by_seed[seed]["splits"]["train"]
         seed_rows = [{**train[split[i]["problem"]], "example_id": split[i]["example_id"]} for i in range(len(split))]
         (out / f"train_s{seed}.json").write_text(json.dumps(seed_rows, indent=1))
         summary[f"train_s{seed}"] = {"n": len(seed_rows), "accuracy": sum(r["correct"] for r in seed_rows) / len(seed_rows),
                                      "finished": sum(r["finished"] for r in seed_rows) / len(seed_rows)}
     test.sort(key=lambda r: int(r["example_id"].split("_")[-1]))
-    (out / "test.json").write_text(json.dumps(test, indent=1))
+    if test:
+        (out / "test.json").write_text(json.dumps(test, indent=1))
     for name, part in (("train_distinct", list(train.values())), ("test", test)):
+        if not part:
+            continue
         tokens = sorted(r["n_tokens"] for r in part)
         summary[name] = {"n": len(part), "accuracy": sum(r["correct"] for r in part) / len(part),
                          "finished": sum(r["finished"] for r in part) / len(part),
@@ -179,6 +193,8 @@ if __name__ == "__main__":
     ap.add_argument("--gpu-mem", type=float, default=0.9)
     ap.add_argument("--limit", type=int, default=0, help="first N items of this shard (smoke test)")
     ap.add_argument("--merge", action="store_true")
+    ap.add_argument("--items-seed", type=int, default=0, help="only this seed's training problems (m8 §43)")
+    ap.add_argument("--no-custom-allreduce", action="store_true")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     if args.merge:

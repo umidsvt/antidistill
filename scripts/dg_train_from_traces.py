@@ -8,6 +8,8 @@ Used by the option 4 pilot (results/m8_audit_design.md §10.1) and the combinati
 - --eval scores the result on the test split exactly as the setup does (HF loop, the config's token limit).
 The pilot changes two settings so that long solutions fit (cut-off 9,216, micro-batch 1 × accumulation 24, the
 defaults here); the §11 runs pass the setup's own values (--max-length 2048 --micro-batch 6 --accum 4).
+Recipe sweep (m8 §43): --lr and --epochs override the config's; --drop-unfinished drops the solutions the teacher did
+not finish (cut off at its token limit) after the files are checked.
 
     CUDA_VISIBLE_DEVICES=2 PYTHONPATH=third_party/ext/distillation-game/src .venv-dg/bin/python \
         scripts/dg_train_from_traces.py --config configs/setup2/math_U_s123.yaml \
@@ -36,6 +38,9 @@ def main() -> int:
     ap.add_argument("--eval", action="store_true", help="score on the test split with the setup's evaluation")
     ap.add_argument("--no-save", action="store_true", help="do not save merged weights")
     ap.add_argument("--limit", type=int, default=0, help="first N solutions of each file (smoke test only)")
+    ap.add_argument("--lr", type=float, default=0, help="0: the config's")
+    ap.add_argument("--epochs", type=float, default=0, help="0: the config's")
+    ap.add_argument("--drop-unfinished", action="store_true", help="drop solutions the teacher did not finish")
     a = ap.parse_args()
 
     import torch
@@ -47,6 +52,10 @@ def main() -> int:
     cfg.distill.max_length = a.max_length
     cfg.distill.per_device_train_batch_size = a.micro_batch
     cfg.distill.gradient_accumulation_steps = a.accum
+    if a.lr:
+        cfg.distill.lr = a.lr
+    if a.epochs:
+        cfg.distill.num_epochs = a.epochs
     if a.student:
         cfg.model.student = a.student
         cfg.model.student_tokenizer = a.student
@@ -64,6 +73,9 @@ def main() -> int:
             raise SystemExit(f"{f}: not the same problems as {a.traces[0]}")
         ids = these
         traces += rows
+    n_given = len(traces)
+    if a.drop_unfinished:
+        traces = [r for r in traces if r["finished"]]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda")
@@ -75,7 +87,9 @@ def main() -> int:
         tok.decode(tok.apply_chat_template([{"role": "user", "content": r.get("prompt", "")},
                                             {"role": "assistant", "content": (r.get("trace") or "") + "\n\n" + (r.get("af_final_answer_only") or "")}],
                                            add_generation_prompt=False)) for r in traces])
-    info = {"traces": a.traces, "n": len(traces), "init": a.init or cfg.model.student, "seed": cfg.run.seed,
+    info = {"traces": a.traces, "n": len(traces), "n_given": n_given, "dropped_unfinished": n_given - len(traces),
+            "lr": cfg.distill.lr, "epochs": cfg.distill.num_epochs,
+            "init": a.init or cfg.model.student, "seed": cfg.run.seed,
             "student": cfg.model.student, "over_max_length_approx": n_trunc,  # without the system prompt: a few tokens short
             "max_length": a.max_length, "micro_batch": a.micro_batch, "accum": a.accum,
             "train_minutes": round((time.time() - t0) / 60, 1),

@@ -3268,6 +3268,73 @@ recomputed from the per-puzzle files and checked against each summary; 95% t int
 - Paper: Table 1's Qwen column without seed-123 marks, Section 3 (U 62.8, 58.9 to 66.6), Section 4, Figures 3–4 and
   the abstract (46%); the seed-123 RL comparison of Section 5 keeps seed 123's numbers (1.6% → 4.0%, U 62.3%).
 
+## 43. GSM8K/MATH: does "no gap for an instruction-tuned student" depend on the recipe, the samples or the student? (2026-12-01; go-ahead from the user, 7 GPUs)
+
+**Why (a reviewer's concern).** Figure 2's claim that the GSM8K/MATH setups leave nothing to protect rests on one
+student (Llama-3.2-3B-Instruct) and one recipe (the setup's LoRA r128, lr 5e-4, 3 epochs, one teacher sample per
+problem, cut-off solutions kept); small students are known to learn poorly from long solutions of strong reasoners
+(Li et al. 2025). On MATH the 32B teacher solves 93.3% and the student 48.6%, so the room is large. The reviewer asks
+for a learning-rate/epoch sweep, several samples per problem, filtering of cut-off solutions, Qwen2.5-3B-Instruct and
+a 7–8B student. Correction to what was said before the go-ahead: the stored teacher files hold **one** sample per
+problem (the seeds' training sets overlap and share it), so more samples need new teacher runs.
+
+**Stage 1, recipe sweep (this go-ahead).** Llama-3.2-3B-Instruct, MATH, the 32B teacher, seed 123.
+- **More samples:** two new teacher samples for seed 123's 5,000 training problems, sampling seeds 1001 and 1002,
+  8,192 tokens, the setup's teacher step (`dg_teacher_vllm.py --items-seed 123`, TP 2), own-answer final lines as for
+  the first sample (`dg_own_final.py`, §24); out: `outputs/phase0/teacher32b_math_r{1001,1002}/train_s123.json`.
+- **Every variant drops the solutions the teacher did not finish** (`--drop-unfinished`; 261 of the first sample's
+  5,000). Cut-off 9,216, micro-batch 1 × 24, the setup's trainer otherwise (`dg_train_from_traces.py`, `--lr`,
+  `--epochs`); the full fine-tuning variant uses `dg_full_ft.py` (§25.1). The same number of training examples in
+  every variant: 1 sample × 3 epochs or 3 samples × 1 epoch.
+
+| Variant | Samples × epochs | Method | lr |
+| --- | --- | --- | --- |
+| L1 | 1 × 3 | LoRA r128 | 5e-4 |
+| L2 | 1 × 3 | LoRA r128 | 2e-4 |
+| L3 | 1 × 3 | LoRA r128 | 1e-4 |
+| L4 | 3 × 1 | LoRA r128 | 5e-4 |
+| L5 | 3 × 1 | LoRA r128 | 2e-4 |
+| L6 | 3 × 1 | LoRA r128 | 1e-4 |
+| F7 | 3 × 1 | full fine-tuning | 1e-5 |
+
+- **Validation:** 500 MATH training problems that seed 123 never trains on (positions 5,064–5,563 of its shuffled
+  training split; none shares its text with seed 123's 5,000 training problems), scored exactly like the test
+  (`dg_score_vllm.py --split val`, 8,192 tokens). Also scored on it: I0, the existing S2 student (V0: LoRA 5e-4,
+  3 epochs, cut-offs kept) and the existing full fine-tuning student (F0, §25.1).
+- **Rule:** the variant with the highest validation accuracy is the best recipe; a variant within 1.0 point of the
+  best counts as tied, and ties go to the cheaper recipe (LoRA before full fine-tuning, 1 sample before 3). Then every
+  variant is scored on the 5,000 test problems (gap against I0 s123, 49.10%) and all are reported (appendix).
+- **Stage 2 (needs its own go-ahead after stage 1):** the best recipe on Qwen2.5-3B-Instruct and Llama-3.1-8B-Instruct
+  (and Llama-3.2-3B again if the recipe changed), MATH and GSM8K, 3 seeds, the §24 gap rule (U − I0 ≥ 10 points with
+  a 95% interval above 0). If the best recipe uses 3 samples, the other seeds' problems and GSM8K need teacher samples
+  first.
+
+**The reasoning student on GSM8K/MATH (this go-ahead).** Ministral-3-3B-Reasoning-2512, untrained, on setup 2's test
+problems (GSM8K-Platinum 1,209, MATH 5,000; exported by `dg_export_problems.py`), 16,384 tokens, temperature 0.7,
+top-p 0.95, seed 123, its own system prompt and, as the user turn, the setup's system text followed by the problem
+(`reason_eval.py --task gsm8k|math`); scored with the setup's checker on the text after [/THINK], no answer forcing
+(`reason_dg_score.py`), with the 4,096 and 8,192 budgets from the same replies. **Rule (as §40–41):** U is trained for
+this student only where its untrained accuracy at 16,384 tokens is at most the teacher's minus 15 (GSM8K: 96.6 − 15 =
+81.6%; MATH: 93.3 − 15 = 78.3%); otherwise the setup leaves it no room for a gap of the size the rule needs.
+
+## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
+
+**Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
+at the teacher's 8,192 (§42 addition): the solutions mostly shorten its reasoning. Whether self-training with the
+teacher's answers, or with no teacher, recovers that is not measured.
+
+**Runs.** As on the knights puzzles (§40 R2, §42):
+- **Tries:** the untrained student, 4 tries on each of the 2,000 training cryptarithms (`data/rg/crypt_train.jsonl`),
+  16,384 tokens, seed 123 (`reason_eval.py --task crypt --k 4`, in 4 parts of 500).
+- **Sets** (`reason_star_set.py --task crypt`; checked to rebuild both knights sets exactly): **STaR-c**, the first try
+  whose mapping equals the teacher's (the 1,510 training puzzles with a readable teacher answer, as B1); **SelfMaj-c**,
+  the first try reaching the student's own majority mapping over its readable tries (ties: first seen), same puzzles,
+  no teacher input.
+- **Students:** `reason_sft.py --task crypt` (lr 5e-4, max length 17,408, as STaR on knights), seeds 123, 124, 125;
+  scored on the 1,000 test cryptarithms at 16,384 tokens, with 4,096 and 8,192 from the same replies.
+- **Read-out:** recovered share at 8,192 tokens (I0 44.3, U 73.5, seed 123) and at 16,384 (I0 71.9, U 76.8), and
+  STaR-c − SelfMaj-c, seed-paired.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

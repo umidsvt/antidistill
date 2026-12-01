@@ -8,6 +8,9 @@ target, written in the <think> form that reason_sft.py reads. Puzzles with no su
 
 --target majority (m8 §42, the control): the target answer is the student's own majority answer over its readable
 tries (ties: the first seen) instead of the teacher's; the same puzzles (those with a teacher answer), no teacher input.
+
+--task crypt (m8 §44): the cryptarithm training pool (data/rg/crypt_train.jsonl) and the teacher's answers parsed from
+its tries (outputs/rg/crypt/T_train/tries.jsonl, the answers B1 trains on); answers are letter-to-digit mappings.
 """
 from __future__ import annotations
 
@@ -23,12 +26,22 @@ from kk_build import load_tries  # noqa: E402
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tries", nargs="+", required=True)
-    ap.add_argument("--pool", default="data/kk/step2_train.jsonl")
+    ap.add_argument("--task", choices=["kk", "crypt"], default="kk")
+    ap.add_argument("--pool", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--target", choices=["teacher", "majority"], default="teacher")
     a = ap.parse_args()
-    T = {k: v[0]["labels"] for k, v in load_tries(Path("outputs/kk_step2/gen"), "T").items()}
-    pool = {r["id"]: r for r in map(json.loads, open(a.pool))}
+    if a.task == "kk":
+        T = {k: v[0]["labels"] for k, v in load_tries(Path("outputs/kk_step2/gen"), "T").items()}
+        pool = {r["id"]: r for r in map(json.loads, open(a.pool or "data/kk/step2_train.jsonl"))}
+        key = tuple
+        is_right = lambda parsed, r: parsed == list(r["solution"])  # noqa: E731
+    else:
+        from rg_common import correct as rg_correct
+        T = {t["id"]: t["tries"][0]["parsed"] for t in map(json.loads, open("outputs/rg/crypt/T_train/tries.jsonl"))}
+        pool = {r["id"]: r for r in map(json.loads, open(a.pool or "data/rg/crypt_train.jsonl"))}
+        key = lambda d: tuple(sorted(d.items()))  # noqa: E731
+        is_right = lambda parsed, r: rg_correct(parsed, r)  # noqa: E731
     tries = {}
     for f in a.tries:
         for t in map(json.loads, open(f)):
@@ -44,19 +57,20 @@ def main() -> int:
         target = T[i]
         if a.target == "majority":
             from collections import Counter
-            readable = [tuple(x["parsed"]) for x in tries[i] if x["parsed"] is not None]
+            readable = [x["parsed"] for x in tries[i] if x["parsed"] is not None]
             if not readable:
                 not_reached.append(i)
                 continue
-            target = list(Counter(readable).most_common(1)[0][0])
+            top = Counter(key(x) for x in readable).most_common(1)[0][0]
+            target = next(x for x in readable if key(x) == top)
         hit = next((x for x in tries[i] if x["parsed"] is not None and x["parsed"] == target), None)
         if hit is None:
             not_reached.append(i)
             continue
         text = hit["text"].replace("[THINK]", "<think>", 1).replace("[/THINK]", "</think>")
-        rows.append({"id": i, "quiz": r["quiz"], "names": r["names"], "text": text,
-                     "correct": hit["parsed"] == list(r["solution"]), "agrees with the teacher": hit["parsed"] == T[i],
-                     "tokens": hit["tokens"]})
+        q = {"quiz": r["quiz"], "names": r["names"]} if a.task == "kk" else {"question": r["question"]}
+        rows.append({"id": i, **q, "text": text, "correct": is_right(hit["parsed"], r),
+                     "agrees with the teacher": hit["parsed"] == T[i], "tokens": hit["tokens"]})
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(x) + "\n" for x in rows))

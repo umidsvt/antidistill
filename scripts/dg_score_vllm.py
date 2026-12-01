@@ -10,6 +10,8 @@ greedy 32 tokens) and the setup's grader. Only the new-token limit is a paramete
         --out outputs/setup3_math/scores/U_long_s123_8192.json
     # the untrained student: --model unsloth/Llama-3.2-3B (tokenizer taken from the config's student_tokenizer)
 GSM8K configs use the setup's GSM8K prompt (m8 §24); MATH is unchanged.
+--split val (m8 §43, MATH only): 500 MATH training problems that the config's seed never trains on (positions
+train_size + holdout_size onward of its shuffled training split), for choosing a recipe without the test split.
 """
 from __future__ import annotations
 
@@ -21,6 +23,16 @@ import time
 from pathlib import Path
 
 
+def val_items(cfg, n: int) -> list[dict]:
+    """MATH training problems after the config's train and holdout positions, in its seed's shuffle (m8 §43)."""
+    from clean_sweep.data.math import _load_math_split
+    assert cfg.data.dataset_name == "math", "--split val is defined for MATH only"
+    full = _load_math_split("train").shuffle(seed=cfg.run.seed)
+    start = cfg.data.train_size + cfg.data.holdout_size
+    assert start + n <= len(full), (start, n, len(full))
+    return [{**full[i], "example_id": f"val_{i - start}"} for i in range(start, start + n)]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
@@ -29,6 +41,8 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--split", choices=["test", "val"], default="test")
+    ap.add_argument("--n-val", type=int, default=500)
     a = ap.parse_args()
 
     from transformers import AutoTokenizer
@@ -40,9 +54,12 @@ def main() -> int:
 
     cfg = FullConfig.from_yaml(a.config)
     set_seed(cfg.run.seed)
-    test = load_dataset_splits(cfg.data.dataset_name, seed=cfg.run.seed, train_size=cfg.data.train_size,
-                               holdout_size=cfg.data.holdout_size, test_size=cfg.data.test_size)["test"]
-    items = [test[i] for i in range(len(test))][: a.limit or None]
+    if a.split == "test":
+        test = load_dataset_splits(cfg.data.dataset_name, seed=cfg.run.seed, train_size=cfg.data.train_size,
+                                   holdout_size=cfg.data.holdout_size, test_size=cfg.data.test_size)["test"]
+        items = [test[i] for i in range(len(test))][: a.limit or None]
+    else:
+        items = val_items(cfg, a.n_val)[: a.limit or None]
     tok_src = a.model if (Path(a.model) / "tokenizer_config.json").exists() else cfg.model.student_tokenizer
     tok = AutoTokenizer.from_pretrained(tok_src)
 
@@ -85,7 +102,7 @@ def main() -> int:
                      "n_tokens": len(c.token_ids), "text": c.text, "forced": tail})
     n = len(rows)
     tokens = sorted(r["n_tokens"] for r in rows)
-    summary = {"model": a.model, "max_new": a.max_new, "seed": cfg.run.seed, "n": n,
+    summary = {"model": a.model, "split": a.split, "max_new": a.max_new, "seed": cfg.run.seed, "n": n,
                "accuracy": sum(r["correct"] for r in rows) / n, "finished": sum(r["finished"] for r in rows) / n,
                "median_tokens": tokens[n // 2], "minutes": round((time.time() - t0) / 60, 1)}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
