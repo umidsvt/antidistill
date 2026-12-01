@@ -3206,6 +3206,13 @@ what the teacher's answers add beyond self-consistency.
 job on the first free GPU, with a claim file per GPU so that two jobs never start on the same one). Read-out: STaR −
 SelfMaj with a seed-paired 95% interval, and B1 over three seeds.
 
+**§42 addition, the reasoning student on the §36 cryptarithms (2026-11-30 20:00; go-ahead from the user).** The rule
+gave no gap here (untrained 71.9% against the teacher's 77.4%), so nothing was trained. To measure it instead of
+inferring it: **U** (`reason_sft.py --task crypt` on `outputs/rg/crypt/train_sets/U.jsonl`, the teacher's 2,000
+solutions at 8,192 tokens in the student's format; U's recipe, lr 5e-4) and **B1** (the teacher's 1,510 answers, lr
+2e-4), seed 123, scored on the 1,000 cryptarithm test puzzles at 16,384 tokens (launcher
+`scripts/91_reason_crypt.sh`, first free GPUs with claim files). Read-out: U − I0 and B1 for Figure 2's "Crypt. R".
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
