@@ -3250,6 +3250,24 @@ shorten the student's reasoning; at 8,192 tokens U solves 73.5% against I0's 44.
 there would be a 29-point gap, almost all of it from shorter reasoning; the rule and the paper use 16,384 tokens for
 this student (§40), and the paper's appendix reports both. Paper: Figure 3's last row (+5), Section 3 and Section 6.
 
+**§39 addition, result: Qwen on the knights puzzles, seeds 124 and 125 (2026-12-01 02:04; `scripts/qwen_kk_table.py`,
+recomputed from the per-puzzle files and checked against each summary; 95% t intervals, 2 df).**
+
+| Qwen2.5-3B-Instruct, knights test | s123 / s124 / s125 | Mean | Recovered share |
+| --- | --- | --- | --- |
+| I0, untrained | 1.6 / 1.9 / 2.7 | 2.1 (0.7 to 3.5) | 0 |
+| B1, answers only (lr 5e-4) | 14.0 / 17.6 / 8.8 | 13.5 (2.5 to 24.5) | 19% (0 to 37) |
+| B5, B1 then RL | 17.2 / 21.4 / 11.5 | 16.7 (4.4 to 29.0) | 24% (4 to 44) |
+| copies (lr 2e-4) | 28.5 / 28.7 / 29.3 | 28.8 (27.8 to 29.9) | 44% (41 to 47) |
+| copies, then RL | 27.7 / 30.3 / 29.3 | 29.1 (25.8 to 32.4) | 45% (41 to 48) |
+| **copies, RL, 5 renaming votes** | 28.3 / 30.6 / 31.6 | **30.2** (26.0 to 34.4) | **46%** (39.8 to 52.8) |
+| U, the teacher's solutions | 62.3 / 64.5 / 61.5 | 62.8 (58.9 to 66.6) | 100% |
+
+- Gap U − I0 = 60.7 (56.0 to 65.4). Seed 123's reading holds: the strongest attacker recovers 46% with Qwen against 67%
+  with Llama; copies beat B1 on every seed (+15.4, 3.5 to 27.2); B1 and B5 vary much more across seeds than the copies.
+- Paper: Table 1's Qwen column without seed-123 marks, Section 3 (U 62.8, 58.9 to 66.6), Section 4, Figures 3–4 and
+  the abstract (46%); the seed-123 RL comparison of Section 5 keeps seed 123's numbers (1.6% → 4.0%, U 62.3%).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
