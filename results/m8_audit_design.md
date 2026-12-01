@@ -3201,6 +3201,11 @@ what the teacher's answers add beyond self-consistency.
   these puzzles; what a defense could protect is about 4 points.
 - One seed for the control; its seeds 124–125 would give an interval for STaR − SelfMaj (not run yet).
 
+**§42 additions (2026-11-30 18:40; go-ahead from the user):** seeds 124 and 125 of **SelfMaj** (the control, same set
+`selfmaj_kk.jsonl`) and of **B1 at lr 2e-4**, same recipes and scoring; launcher `scripts/90_reason_more_seeds.sh` (each
+job on the first free GPU, with a claim file per GPU so that two jobs never start on the same one). Read-out: STaR −
+SelfMaj with a seed-paired 95% interval, and B1 over three seeds.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
