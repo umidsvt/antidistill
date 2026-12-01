@@ -3241,6 +3241,15 @@ column of Table 1 and Figures 3–4 as 3-seed means.
 - Paper: Table 3 and the text now use the 3-seed control (\rSelf 70.3, share 87%, STaR − SelfMaj −0.6) and B1 35.9;
   Figure 4's reasoning row shows 87% with no teacher and −2 share points from the teacher's answers.
 
+**§42 addition, result: the reasoning student's U on cryptarithms (2026-12-01 01:01; seed 123; 1,000 test puzzles at
+16,384 tokens).** U (the teacher's 2,000 solutions, lr 5e-4; 487 of them cut off without [/THINK], kept as they are):
+**76.8%** (80.6% readable, 6,662 tokens on average), against I0 71.9% (10,145 tokens) and the teacher's 77.4%. **Gap
+U − I0 = 4.9 points, below the 10-point rule (§34): no gap for this student, now measured rather than inferred.** Not
+near the line, so seeds 124–125 are not needed (as agreed in §42's addition). B1: 0.5%. Observation: the solutions
+shorten the student's reasoning; at 8,192 tokens U solves 73.5% against I0's 44.3% (B1 0.5%). At the teacher's budget
+there would be a 29-point gap, almost all of it from shorter reasoning; the rule and the paper use 16,384 tokens for
+this student (§40), and the paper's appendix reports both. Paper: Figure 3's last row (+5), Section 3 and Section 6.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

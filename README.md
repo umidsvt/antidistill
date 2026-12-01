@@ -11,14 +11,17 @@ defended solutions and train from the answers alone. The most any such defense c
 between a student trained on the teacher's solutions and the best answers-only student, the **answer floor**. We
 measure that gap in the setups the field uses (it is small or zero) and build a **puzzle testbed** where it is large.
 
-**Current state (2026-11-28): a findings paper on how far a teacher's answers take a student.** Two
+**Current state (2026-12-01): a findings paper on how far a teacher's answers take a student.** Two
 instruction-tuned students (Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct), one 32B reasoning teacher
 (R1-Distill-Qwen-32B), and two fresh tasks where the teacher's solutions are worth 42–61 points: **Knights-and-Knaves
 puzzles** and **cryptarithms** (Reasoning Gym, two 4-digit addends, unique solutions). GSM8K and MATH leave the
 instruct student no gap. Findings: on the puzzles the strongest answers-only attacker (answers-only SFT with renamed
 copies, RL, renaming votes) recovers **67%** of the gap (Llama, 3 seeds; Qwen 44%) through a reasoning-free shortcut;
 on cryptarithms every answers-only attacker stays below 0.5%; and no answers-only method we tried teaches the students
-the first reasoning step (the bootstrap barrier). The search for an answers-only method that teaches reasoning (Phase 2,
+the first reasoning step (the bootstrap barrier). A reasoning student (Ministral-3-3B-Reasoning-2512, m8 §40–42) can
+take the step: on the puzzles (gap 25.7) self-training recovers 85% with the teacher's answers and 87% with its own
+majority answers and no teacher (3 seeds; the answers add −0.6 points, −5.8 to 4.7); on cryptarithms its gap is 4.9
+points (71.9% → 76.8%, seed 123), below the 10-point rule. The search for an answers-only method that teaches reasoning (Phase 2,
 m8 §29–38, [results/phase2_ideas.md](results/phase2_ideas.md)) ended negative and is reported in full in the paper's
 appendix. Earlier plan: [results/plan_answer_only.md](results/plan_answer_only.md); Phase 0 write-up:
 [results/phase0_results.md](results/phase0_results.md).
