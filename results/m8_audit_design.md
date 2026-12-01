@@ -3213,6 +3213,15 @@ solutions at 8,192 tokens in the student's format; U's recipe, lr 5e-4) and **B1
 2e-4), seed 123, scored on the 1,000 cryptarithm test puzzles at 16,384 tokens (launcher
 `scripts/91_reason_crypt.sh`, first free GPUs with claim files). Read-out: U − I0 and B1 for Figure 2's "Crypt. R".
 
+**§39 addition, Qwen on the knights puzzles, seeds 124 and 125 (2026-11-30 22:30; go-ahead from the user).** Seed 123's
+recipes unchanged, each seed: Q0 (untrained, `kk_eval.py`), Q-U (`U.jsonl`, lr 5e-4), Q-B1 (lr 5e-4) then Q-B5 (B5's
+RL), Q-I6c2 (renamed copies, lr 2e-4) then RL then 5 renaming votes (`kk_refine.py --tta 5`). Launcher
+`scripts/92_qwen_seeds.sh`: a job queue; each step on the first free GPU, with a claim file per GPU. Read-out: the Qwen
+column of Table 1 and Figures 3–4 as 3-seed means.
+
+**§42 addition, result (2026-11-30 20:47):** B1 for the reasoning student on cryptarithms (lr 2e-4, seed 123): **0.5%**
+(99.5% readable, 19.5 tokens), against 71.9% untrained: trained on the answers alone it stops reasoning and guesses.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
