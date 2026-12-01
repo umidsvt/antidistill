@@ -1,0 +1,201 @@
+{
+ "Knights, Llama": {
+  "accuracy": {
+   "untrained": [
+    1.3,
+    0.5,
+    0.6
+   ],
+   "answers only (B1)": [
+    14.9,
+    18.3,
+    17.5
+   ],
+   "+ RL (B5)": [
+    22.7,
+    30.0,
+    23.8
+   ],
+   "answers + copies": [
+    36.8,
+    35.8,
+    34.6
+   ],
+   "+ RL": [
+    36.0,
+    35.8,
+    33.4
+   ],
+   "+ votes": [
+    37.0,
+    37.4,
+    34.0
+   ],
+   "teacher's solutions (U)": [
+    53.1,
+    54.1,
+    54.5
+   ]
+  },
+  "bootstrap": {
+   "+ votes - answers only (B1)": [
+    16.966666666666665,
+    21.566666666666666
+   ],
+   "+ votes - + RL (B5)": [
+    8.466666666666667,
+    12.833333333333334
+   ],
+   "teacher's solutions (U) - + votes": [
+    14.966666666666667,
+    20.5
+   ]
+  }
+ },
+ "Knights, Qwen": {
+  "accuracy": {
+   "untrained": [
+    1.6,
+    1.9,
+    2.7
+   ],
+   "answers only (B1)": [
+    14.0,
+    17.6,
+    8.8
+   ],
+   "+ RL (B5)": [
+    17.2,
+    21.4,
+    11.5
+   ],
+   "answers + copies": [
+    28.5,
+    28.7,
+    29.3
+   ],
+   "+ RL": [
+    27.7,
+    30.3,
+    29.3
+   ],
+   "+ votes": [
+    28.3,
+    30.6,
+    31.6
+   ],
+   "teacher's solutions (U)": [
+    62.3,
+    64.5,
+    61.5
+   ]
+  },
+  "bootstrap": {
+   "+ votes - answers only (B1)": [
+    14.433333333333332,
+    19.0
+   ],
+   "+ votes - + RL (B5)": [
+    11.266666666666667,
+    15.666666666666666
+   ],
+   "teacher's solutions (U) - + votes": [
+    29.8,
+    35.46666666666667
+   ]
+  }
+ },
+ "Knights, reasoning (16,384 tokens)": {
+  "accuracy": {
+   "untrained": [
+    49.1,
+    48.0,
+    46.7
+   ],
+   "answers only (B1)": [
+    35.3,
+    39.2,
+    33.2
+   ],
+   "self-training, own majority": [
+    69.0,
+    71.0,
+    71.0
+   ],
+   "self-training, teacher's answers": [
+    70.7,
+    70.1,
+    68.5
+   ],
+   "teacher's solutions (U)": [
+    74.1,
+    72.5,
+    74.4
+   ]
+  },
+  "bootstrap": {
+   "self-training, teacher's answers - self-training, own majority": [
+    -2.6,
+    1.4666666666666668
+   ],
+   "teacher's solutions (U) - self-training, own majority": [
+    0.9333333333333335,
+    5.666666666666667
+   ],
+   "answers only (B1) - untrained": [
+    -14.666666666666666,
+    -9.366666666666665
+   ]
+  }
+ },
+ "Cryptarithms, Llama": {
+  "accuracy": {
+   "untrained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "answers only (B1)": [
+    0.1,
+    0.2,
+    0.0
+   ],
+   "teacher's solutions (U)": [
+    40.5,
+    45.5,
+    39.9
+   ]
+  },
+  "bootstrap": {
+   "teacher's solutions (U) - answers only (B1)": [
+    39.833333333333336,
+    43.86666666666667
+   ]
+  }
+ },
+ "Cryptarithms, Qwen": {
+  "accuracy": {
+   "untrained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "answers only (B1)": [
+    0.2,
+    0.2,
+    0.0
+   ],
+   "teacher's solutions (U)": [
+    51.4,
+    53.1,
+    51.8
+   ]
+  },
+  "bootstrap": {
+   "teacher's solutions (U) - answers only (B1)": [
+    50.03333333333334,
+    53.9
+   ]
+  }
+ }
+}

@@ -1,0 +1,116 @@
+#!/usr/bin/env python
+"""Per-seed results and paired bootstrap intervals for the paper's appendix (reviewer concern W6), recomputed from the
+stored per-puzzle files. Bootstrap: 10,000 resamples of the 1,000 test puzzles (the same resample for every seed and
+method), statistic = mean over seeds of the difference; it covers test-set sampling, the t interval over seeds covers
+training seeds. Pure Python: python3 -I scripts/paper_seed_tables.py"""
+import json
+import math
+import random
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent / "outputs"
+SEEDS = (123, 124, 125)
+
+
+def from_results(d):      # kk_eval.py
+    return {r["id"]: bool(r["correct"]) for r in map(json.loads, open(ROOT / d / "results.jsonl"))}
+
+
+def from_votes(d):        # kk_refine.py --tta
+    return {r["id"]: r["steps"][-1] == r["solution"] for r in map(json.loads, open(ROOT / d / "trajectories.jsonl"))}
+
+
+def from_tries(d, budget=None):   # rg_pilot.py and reason_eval.py (first try)
+    out = {}
+    for r in map(json.loads, open(ROOT / d / "tries.jsonl")):
+        t = r["tries"][0]
+        ok = bool(t["correct"])
+        if budget is not None:
+            ok = ok and t["tokens"] <= budget and t["finish_reason"] == "stop"
+        out[r["id"]] = ok
+    return out
+
+
+K, P = "kk_step2/students", "kk_phase2/students"
+COLUMNS = {
+    "Knights, Llama": [("untrained", lambda s: from_results(f"{K}/untrained_inst_s{s}/test")),
+                       ("answers only (B1)", lambda s: from_results(f"kk_phase1/students/B1_s{s}/test")),
+                       ("+ RL (B5)", lambda s: from_results(f"kk_phase1/students/B5_s{s}/test")),
+                       ("answers + copies", lambda s: from_results(f"{P}/I6c2_rename_s{s}/test")),
+                       ("+ RL", lambda s: from_results(f"{P}/I6c2_renamerl_s{s}/test")),
+                       ("+ votes", lambda s: from_votes(f"kk_phase2/refine/test_I6c2_renamerl_s{s}_tta5")),
+                       ("teacher's solutions (U)", lambda s: from_results(f"{K}/Uinst_s{s}/test"))],
+    "Knights, Qwen": [("untrained", lambda s: from_results(f"{P}/Q0_s{s}/test")),
+                      ("answers only (B1)", lambda s: from_results(f"{P}/QB1_s{s}/test")),
+                      ("+ RL (B5)", lambda s: from_results(f"{P}/QB5_s{s}/test")),
+                      ("answers + copies", lambda s: from_results(f"{P}/QI6c2_rename_s{s}/test")),
+                      ("+ RL", lambda s: from_results(f"{P}/QI6c2_renamerl_s{s}/test")),
+                      ("+ votes", lambda s: from_votes(f"kk_phase2/refine/test_QI6c2_renamerl_s{s}_tta5")),
+                      ("teacher's solutions (U)", lambda s: from_results(f"{P}/QU_s{s}/test"))],
+    "Knights, reasoning (16,384 tokens)": [
+        ("untrained", lambda s: from_tries(f"reasoning/I0_kk_s{s}", 16384)),
+        ("answers only (B1)", lambda s: from_tries(f"reasoning/B1lr2_kk_s{s}/test", 16384)),
+        ("self-training, own majority", lambda s: from_tries(f"reasoning/SelfMaj_kk_s{s}/test", 16384)),
+        ("self-training, teacher's answers", lambda s: from_tries(f"reasoning/STaR_kk_s{s}/test", 16384)),
+        ("teacher's solutions (U)", lambda s: from_tries(f"reasoning/U_kk_s{s}/test", 16384))],
+    "Cryptarithms, Llama": [("untrained", lambda s: from_tries(f"rg/crypt/students/I0_B_s{s}/test")),
+                            ("answers only (B1)", lambda s: from_tries(f"rg/crypt/students/B1_B_s{s}/test")),
+                            ("teacher's solutions (U)", lambda s: from_tries(f"rg/crypt/students/U_B_s{s}/test"))],
+    "Cryptarithms, Qwen": [("untrained", lambda s: from_tries(f"rg/crypt/students/I0_Q_s{s}/test")),
+                           ("answers only (B1)", lambda s: from_tries(f"rg/crypt/students/B1_Q_s{s}/test")),
+                           ("teacher's solutions (U)", lambda s: from_tries(f"rg/crypt/students/U_Q_s{s}/test"))],
+}
+COMPARE = {
+    "Knights, Llama": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],
+    "Knights, Qwen": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],
+    "Knights, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
+                                           ("teacher's solutions (U)", "self-training, own majority"),
+                                           ("answers only (B1)", "untrained")],
+    "Cryptarithms, Llama": [("teacher's solutions (U)", "answers only (B1)")],
+    "Cryptarithms, Qwen": [("teacher's solutions (U)", "answers only (B1)")],
+}
+
+
+def tci(xs):
+    m = sum(xs) / len(xs)
+    h = 4.303 * math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) / math.sqrt(len(xs))
+    return m, m - h, m + h
+
+
+def main() -> None:
+    rng = random.Random(0)
+    res = {}
+    for col, rows in COLUMNS.items():
+        data = {name: [f(s) for s in SEEDS] for name, f in rows}
+        ids = sorted(data[rows[0][0]][0])
+        for name, per in data.items():
+            for d in per:
+                assert sorted(d) == ids, (col, name, len(d))
+        vec = {name: [[d[i] for i in ids] for d in per] for name, per in data.items()}
+        acc = {name: [100 * sum(v) / len(v) for v in vs] for name, vs in vec.items()}
+        n = len(ids)
+        boots = {}
+        for a, b in COMPARE[col]:
+            diffs = []
+            va, vb = vec[a], vec[b]
+            for _ in range(10000):
+                idx = [rng.randrange(n) for _ in range(n)]
+                diffs.append(sum(100 * (sum(va[k][i] for i in idx) - sum(vb[k][i] for i in idx)) / n for k in range(3)) / 3)
+            diffs.sort()
+            boots[(a, b)] = (diffs[249], diffs[9749])
+        res[col] = (acc, boots)
+        print(f"\n{col} (n = {n})")
+        for name, xs in acc.items():
+            m, lo, hi = tci(xs)
+            print(f"  {name:34s} {' / '.join(f'{x:.1f}' for x in xs):20s} mean {m:.1f} ({lo:.1f} to {hi:.1f})")
+        for (a, b), (lo, hi) in boots.items():
+            d = [x - y for x, y in zip(acc[a], acc[b])]
+            m, tlo, thi = tci(d)
+            print(f"  {a} - {b}: {m:+.1f}; seeds (t) {tlo:.1f} to {thi:.1f}; puzzles (bootstrap) {lo:.1f} to {hi:.1f}")
+    Path(__file__).resolve().parent.parent.joinpath("results", "paper_seed_tables.json").write_text(json.dumps(
+        {col: {"accuracy": acc, "bootstrap": {f"{a} - {b}": v for (a, b), v in boots.items()}}
+         for col, (acc, boots) in res.items()}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

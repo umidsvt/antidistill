@@ -43,3 +43,20 @@ print(f"STaR - SelfMaj (paired) {fmt([a - b for a, b in zip(v['STaR'], v['SelfMa
 print(f"U - STaR (paired)       {fmt([a - b for a, b in zip(v['U'], v['STaR'])])}")
 print(f"U - SelfMaj (paired)    {fmt([a - b for a, b in zip(v['U'], v['SelfMaj'])])}")
 print(f"B1 - I0 (paired)        {fmt([a - b for a, b in zip(v['B1'], v['I0'])])}")
+
+# ---- by token budget (m8 §42; paper Figure "budget"): every run's accuracy at 4,096 / 8,192 / 16,384 tokens; F-hat is
+# the attacker method with the highest 3-seed mean at that budget (answers only, own majority or teacher's answers), and
+# U - F-hat is seed-paired against that method
+print("\nby budget (3-seed means; 95% t intervals, seed-paired)")
+
+
+def rate_at(path, b):
+    return 100 * json.load(open(R / path / "summary.json"))["all"][f"solve rate @{b}"]
+
+
+for b in (4096, 8192, 16384):
+    vb = {k: [rate_at(p.format(s), b) for s in SEEDS] for k, p in RUNS.items()}
+    best = max(("B1", "SelfMaj", "STaR"), key=lambda k: sum(vb[k]))
+    line = "  ".join(f"{k} {sum(x) / len(x):.1f}" for k, x in vb.items())
+    print(f"@{b}: {line} | best attacker {best}; U - F-hat {fmt([u - f for u, f in zip(vb['U'], vb[best])])};"
+          f" STaR - SelfMaj {fmt([x - y for x, y in zip(vb['STaR'], vb['SelfMaj'])])}")
