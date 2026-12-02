@@ -3364,7 +3364,7 @@ this student only where its untrained accuracy at 16,384 tokens is at most the t
 - A fourth job had loaded the old exit code (I0 validation, started four seconds before the fix); it hung after writing
   its complete output (500 problems) and was stopped by PID at 02:00 (GPU 7 idle for 9 minutes).
 
-**§43 running notes: end-token bug found before any stage 2 training (2026-12-02 03:30).** The Llama-3.1-8B smoke test
+**§43 running notes: end-token bug found before any stage 2 training (2026-12-02 03:25).** The Llama-3.1-8B smoke test
 failed twice: its config lists three end tokens, which the Distillation Game's `align_tokenizer_to_model` cannot set.
 Launcher 94 logged "smoke l8b failed: its students are not run". Checking the same function showed a worse problem for
 Qwen2.5-3B: a model whose config has no pad token gets its end token as pad token, and the trainer's collator leaves pad
@@ -3381,7 +3381,7 @@ which would look like "no gap", the result the paper argues for.
   when it starts each 8B student, so the 8B students run if and only if it passes; Qwen into `stage2/smoke/q3b_fixed`.
   No launcher was edited, and no recipe setting changed.
 
-**§43 running notes: smoke tests passed; the three MATH teacher samples compared (2026-12-02 03:45).**
+**§43 running notes: smoke tests passed; the three MATH teacher samples compared (2026-12-02 03:36).**
 - **Smoke tests after the fix:** Llama-3.1-8B passed at 03:32 and Qwen2.5-3B at 03:33. Launcher 94 will run the 8B students.
 - **Teacher samples, seed 123's 5,000 problems:** stored accuracy 87.2 (original), 92.5 (r1001), 90.6 (r1002). Most of the
   first difference is the scorer: the original's stored `correct` predates the join fix of 2026-11-19 (§24). Re-graded
