@@ -3352,6 +3352,18 @@ this student only where its untrained accuracy at 16,384 tokens is at most the t
   Llama's renamed copies that is wrong (§37 incident, §39): the learning rate was lowered after seed 125 diverged.
   Also, seed 123 is the best of the three seeds for the copies (36.8 / 35.8 / 34.6); corrected in the paper.
 
+**§43 running notes, continued (2026-12-02 02:05).**
+- **The validation set is not clean for this student.** Untrained Llama-3.2-3B-Instruct scores **70.6%** on the 500
+  validation problems (97.8% finished) against 49.1% on the test set; L1 / L2 / L3 score 55.4 / 57.4 / 56.6% on validation
+  and 49.3 / 50.3 / 48.2% on test. The validation problems are MATH *training* problems, and §12 had already measured that
+  this model solves 71.5% of MATH training problems against 48.0% of test problems, so it has probably seen them. I chose
+  this set without using that fact. Consequence: validation accuracy partly measures how much memorized material a
+  recipe leaves intact, so it may favour recipes that change the student less. It is still free of test information.
+  The rule of stage 1 is unchanged unless the authors change it. All seven variants are scored on test and reported, so a
+  recipe that does open a gap is visible even if the rule does not pick it.
+- A fourth job had loaded the old exit code (I0 validation, started four seconds before the fix); it hung after writing
+  its complete output (500 problems) and was stopped by PID at 02:00 (GPU 7 idle for 9 minutes).
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
