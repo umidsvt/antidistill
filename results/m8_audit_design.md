@@ -3381,6 +3381,20 @@ which would look like "no gap", the result the paper argues for.
   when it starts each 8B student, so the 8B students run if and only if it passes; Qwen into `stage2/smoke/q3b_fixed`.
   No launcher was edited, and no recipe setting changed.
 
+**§43 running notes: smoke tests passed; the three MATH teacher samples compared (2026-12-02 03:45).**
+- **Smoke tests after the fix:** Llama-3.1-8B passed at 03:32 and Qwen2.5-3B at 03:33. Launcher 94 will run the 8B students.
+- **Teacher samples, seed 123's 5,000 problems:** stored accuracy 87.2 (original), 92.5 (r1001), 90.6 (r1002). Most of the
+  first difference is the scorer: the original's stored `correct` predates the join fix of 2026-11-19 (§24). Re-graded
+  today, the three are 92.3, 92.5 and 90.6; r1001 and r1002 keep the same verdict on every problem. The stored field of
+  the original sample is left as it is; the trainers use all solutions and never read it.
+- **Same random stream for every problem.** `dg_teacher_vllm.py` and the scorers that sample pass one seed to every
+  request, so all problems in a run share one random stream. That fits the openings ("Okay, so" starts 76%, 81% and 50% of
+  the solutions) and r1002's shorter solutions (median 1,005 tokens against 1,384 and 1,390), but no run tests it
+  directly. Each problem's own solution is still a sample from the teacher, and no two of the three samples share a
+  solution. The consequence is for spread: a run's average moves more between sampling seeds than 5,000 independent
+  problems would give, and intervals over problems alone can be too narrow. Intervals over seeds include it when each
+  seed scores with its own seed. Nothing is changed for §43: its samples are already drawn or use the same code.
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
