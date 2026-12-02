@@ -141,7 +141,7 @@ def generate(a) -> int:
     print(f"shard {a.shard}/{a.nshards}: {len(rows)} items in {(time.time() - t0) / 60:.1f} min; "
           f"correct {sum(r['correct'] for r in rows) / n:.3f}, finished {sum(r['finished'] for r in rows) / n:.3f} -> {path}",
           flush=True)
-    return 0
+    hard_exit(0)  # here, while the engine object is alive: its destructor can hang when the function returns (2026-12-02)
 
 
 def merge(a) -> int:

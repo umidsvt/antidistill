@@ -109,7 +109,7 @@ def main() -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({"summary": summary, "rows": rows}))
     print(json.dumps(summary))
-    return 0
+    hard_exit(0)  # here, while the engine object is alive: its destructor can hang when the function returns (2026-12-02)
 
 
 def hard_exit(rc: int) -> None:

@@ -3337,6 +3337,21 @@ this student only where its untrained accuracy at 16,384 tokens is at most the t
 - **Rule (§24, unchanged):** per student and dataset, a gap if U − I0 ≥ 10 points with a 95% interval (t, seed-paired)
   above 0. Out: `outputs/phase0/stage2/` (`<l3b|q3b|l8b>_<math|gsm8k>_s<seed>/`, `I0_*.json`).
 
+**§43 running notes and deviations (2026-12-02 01:50).**
+- **Order.** The test sets of L1, L2 and L3 were scored before the recipe was chosen (the rule above says after). Cause:
+  a launcher lane that frees a GPU takes it again at once for its next step, before waiting lanes poll, so the
+  "low-priority" test scoring ran first. The choice is made by `sweep_choose.py` from the validation files only, written
+  before any score existed, and stays unchanged. Validation L1 / L2 / L3: 55.4 / 57.4 / 56.6%; test 49.26 / 50.28 /
+  48.20% (I0 seed 123: 49.10%). The validation references (I0, V0, F0) were delayed by the same cause.
+- **Hung exits.** Two finished `dg_score_vllm.py` runs (L2 test, I0 Qwen GSM8K s125) wrote complete outputs (5,000 and
+  1,209 problems) but hung when `main()` returned and the vLLM object was destroyed; they held GPUs 6 and 7 for 78 and 19
+  minutes and were stopped by PID at 01:44. `dg_score_vllm.py` and `dg_teacher_vllm.py` now exit hard inside the
+  function; no result is affected. Three jobs started with the old code (the two teacher samples, I0 Llama-3.1-8B MATH
+  s123).
+- **Correction to the paper.** The draft of 2026-12-01 said that seeds 124–125 were run with every recipe fixed. For
+  Llama's renamed copies that is wrong (§37 incident, §39): the learning rate was lowered after seed 125 diverged.
+  Also, seed 123 is the best of the three seeds for the copies (36.8 / 35.8 / 34.6); corrected in the paper.
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
