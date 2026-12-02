@@ -45,7 +45,7 @@ def main() -> None:
                     part = answer_part(t["text"])
                     res = check_trace_correctness(part, p["solution"]) if part is not None else {"correct": False, "extracted_answer": None}
                     ok = bool(res["correct"])
-                    for g in ("all", str(p.get("level", "all"))):
+                    for g in {"all", str(p.get("level", "all"))}:   # GSM8K has no level: count each reply once
                         s = per[g]
                         s["tries"] += 1; s["readable"] += part is not None; s["tokens"] += t["tokens"]
                         for b in budgets:

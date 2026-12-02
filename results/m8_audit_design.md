@@ -3395,6 +3395,16 @@ which would look like "no gap", the result the paper argues for.
   problems would give, and intervals over problems alone can be too narrow. Intervals over seeds include it when each
   seed scores with its own seed. Nothing is changed for §43: its samples are already drawn or use the same code.
 
+**§43 running notes: recipe chosen, reasoning student untrained (2026-12-02 12:41).**
+- **Recipe (12:15):** validation L1 55.4, L2 57.4, L3 56.6, L4 53.4, L5 54.0, L6 54.8, F7 56.2 (untrained 70.6). The rule
+  as written picked **L2** (LoRA, the first teacher sample, 3 epochs, lr 2e-4); L3 was tied within 1 point. The authors
+  were asked whether to choose on test problems instead because of the contaminated validation set; no answer came
+  before the sweep ended, so the rule stands. Test so far (untrained 49.10): L1 49.26, L2 50.28, L3 48.20, L4 46.58.
+- **Reasoning student, untrained, seed 123, 16,384 tokens:** MATH 87.6% (78.2 at 8,192; 59.5 at 4,096), GSM8K 86.4%.
+  Both are above the rule's limits (78.3 and 81.6), so by §43 no U is trained for it on these tasks.
+- **Scorer fix:** `reason_dg_score.py` counted each GSM8K reply twice in "all" (GSM8K problems have no level), so the log
+  says 2,418 tries instead of 1,209. Every rate is unchanged; MATH was not affected. Re-scored after the fix.
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
