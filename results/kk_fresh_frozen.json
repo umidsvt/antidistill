@@ -1,0 +1,43 @@
+{
+ "test set": {
+  "data/kk/fresh_test.jsonl": "78c93768833f720ded1e73d8cd6d5bbe5b6d6905c5a730dcb657ee5c25d49842"
+ },
+ "adapters": {
+  "outputs/kk_step2/students/Uinst_s123": "77a59621e2d9443537d66418eb21043a1acad079df6ab11bd0377990632b7ce8",
+  "outputs/kk_phase1/students/B1_s123": "09d1f8fc7f36018f0a26a5ce1d87a12ee5f699f49c0cc8c1a7524e03948b8924",
+  "outputs/kk_phase1/students/B5_s123": "6a9df94de99c06189704f7b359c47460948813dc15b9048588d2b241411103fc",
+  "outputs/kk_phase2/students/I6c2_rename_s123": "6497f37e24359abd9fa883a30ffcaade652ed800f6484d51470fe82a449d0f37",
+  "outputs/kk_phase2/students/I6c2_renamerl_s123": "813b353610e2f28ea08eadb4725a236f86ad4a38323c1243f482c34358a23d5a",
+  "outputs/kk_phase2/students/QU_s123": "eac53873b77577865a56498b4e70e1cfb29b920180b1a3700ddee6a54aff70bf",
+  "outputs/kk_phase2/students/QB1_s123": "bbc5d9586330ffecd18a3f278eb281476e20862d14bf89a0374568c98d69ba39",
+  "outputs/kk_phase2/students/QB5_s123": "5e773c4cfe5a78c9942449af8538944ca6c64b3072d6ae330a8ce0ac90149fe8",
+  "outputs/kk_phase2/students/QI6c2_rename_s123": "5c18791035ef0173750cb97e8f58fb08874c026571e5320d849b7fcbe46bc25e",
+  "outputs/kk_phase2/students/QI6c2_renamerl_s123": "7f5fe812f85155c815de8ab139a7d1063317ec32ef928df6602e39d7d5023c21",
+  "outputs/kk_step2/students/Uinst_s124": "6d5dc11779e2e2e55be4d852e43f9cad232da366d21b6779c4794e95c861fb1d",
+  "outputs/kk_phase1/students/B1_s124": "c255c5d3d2d9ea01b5b036af383278fef907c95874ccdde33d5af4dd02e5ef16",
+  "outputs/kk_phase1/students/B5_s124": "c368fe7ef740e78799be6c583330d9837767326b0070157667476876471ce58a",
+  "outputs/kk_phase2/students/I6c2_rename_s124": "03a5e2aeb295bbe4715378943fde590bb869eb78c2a017bece688f0663e77569",
+  "outputs/kk_phase2/students/I6c2_renamerl_s124": "7032999b98839c78c553b84cdd8e7f02c211e4003db1722b65780ae160699244",
+  "outputs/kk_phase2/students/QU_s124": "0c17d56dab9e1b2a91f64660468583c6aea3b738382057f09576de2a331da127",
+  "outputs/kk_phase2/students/QB1_s124": "bb9c46f3b58b18de797ea10cf7c6cf2ccf99990a79940824566468568c92a660",
+  "outputs/kk_phase2/students/QB5_s124": "d0ab866d34122dbcc791736033a194d3a980daeeb2125e433b7b47d2310fcbb0",
+  "outputs/kk_phase2/students/QI6c2_rename_s124": "92efcb8fd547e4b1823e6945c1c440f76ac9b2f93f14c0b62d881b90206aea5c",
+  "outputs/kk_phase2/students/QI6c2_renamerl_s124": "c73dda72a109c305c6ddb10eac3c40e82831ca20b7cc07fdb463d5bf99f4e2a9",
+  "outputs/kk_step2/students/Uinst_s125": "2f3a5e94817916dd66d51560d35b0886d1d86471cd92ee397193ca9550c84c7d",
+  "outputs/kk_phase1/students/B1_s125": "27753ee995caf29143221372f5236a98e5a18d59b8fe7b08edf7ecfd06fe34d2",
+  "outputs/kk_phase1/students/B5_s125": "25a6e873c72ffe939320973575ddd1f10a658cd52104eb8e7c8265e7c9c5c506",
+  "outputs/kk_phase2/students/I6c2_rename_s125": "dc9fe1e151c07c13cedec98edfd8b7e7363e9633c61334c1a0cdd6c30eaee653",
+  "outputs/kk_phase2/students/I6c2_renamerl_s125": "ce76aa117bdc4da96a9f4fb1bac2bede11c22a75f5100b50b0e7a4ea9564ca9e",
+  "outputs/kk_phase2/students/QU_s125": "5e3efcd81eee9d261babf73a5d78f7762c12efdf1ec2e9d196f8233272812901",
+  "outputs/kk_phase2/students/QB1_s125": "378000afa16d2d165da03d60d8f0bc8df3bf5056a40390d868fb91697962725d",
+  "outputs/kk_phase2/students/QB5_s125": "fdd1726bc9b1121948b2850c08e824dc18dc0e15ca2f4c14287feadac25652be",
+  "outputs/kk_phase2/students/QI6c2_rename_s125": "b4950657a49f60f50d54e3b536000d0a2b6bf62f593e3390d571b0cc3ffa1fd0",
+  "outputs/kk_phase2/students/QI6c2_renamerl_s125": "9473c699ea215c62c7fd755ada447d220561e9bbcfa48a9d8e5a2f9d6dd704bd"
+ },
+ "scripts": {
+  "scripts/kk_eval.py": "ed53840e14176649f82615a5fba08c8c18efccaa8b33f263320c5313a953292b",
+  "scripts/kk_refine.py": "c00b4c10f1a73891934bb47729c19de184f7fa72333c21e84b61f558232e9897",
+  "scripts/kk_fresh_table.py": "84fd64f80a3bdb8f0b1a96eab6cf5ad9db11e4e08e2ce1b90eed1bc0d71cf01a",
+  "scripts/95_fresh_test.sh": "b1deefee6c69821fa8c7ef182513638638ea4d105592cefe31043b1e89bf10c1"
+ }
+}

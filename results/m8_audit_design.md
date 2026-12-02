@@ -3370,6 +3370,36 @@ teacher's answers, or with no teacher, recovers that is not measured.
 - **Read-out:** recovered share at 8,192 tokens (I0 44.3, U 73.5, seed 123) and at 16,384 (I0 71.9, U 76.8), and
   STaR-c − SelfMaj-c, seed-paired.
 
+## 45. A fresh test set for the instruction-tuned students on the knights puzzles (2026-12-02; go-ahead from the user, queued behind §43–44)
+
+**Why (a reviewer's concern, W3).** Renamed copies were adopted after seeing seed 123's results on the 1,000 test
+puzzles, the Llama copy recipe changed after seed 125 diverged (§37 incident), and all three seeds share those puzzles.
+More seeds on the same puzzles cannot show whether the choice of method fitted them. This measures the frozen students
+on puzzles that no decision has used. The user was first told that seed 123 was not the highest seed; that was wrong
+for the copies (36.8 / 35.8 / 34.6), which is part of why this runs.
+
+**Puzzles.** `data/kk/fresh_test.jsonl`: `kk_make.py --people 7 8 --per 500 --seed 20261513`, the generator and sizes of
+`step2_test.jsonl` (made with 20261213; regenerating that file today gives it byte for byte). No puzzle may share its
+statements or its text with any other file in `data/kk/`; otherwise stop.
+
+**Frozen before the puzzles are scored.** No training, no new method, no changed setting. The adapters and the test file
+are listed with their SHA-256 in `results/kk_fresh_frozen.json`. Students, seeds 123–125, each scored with the seed and
+defaults of its original run: Llama-3.2-3B-Instruct and Qwen2.5-3B-Instruct, untrained (I0), answers only (B1), + RL
+(B5), copies, copies + RL, copies + RL + 5 renaming votes (`kk_refine.py --tta 5 --sweeps 0`), and the teacher's solutions
+(U). 42 scorings, about 6 GPU-hours by the stored run times. Launcher `scripts/95_fresh_test.sh`: starts when the
+launchers of §43 (93 and 94) have ended, at most 4 GPUs at a time. Output: `outputs/kk_fresh/`.
+
+**Read-out (`scripts/kk_fresh_table.py`, written before the scoring).** Per student: seeds, mean and 95% t interval on
+the fresh set, next to the old set, and the shift. The attacker is the paper's, copies + RL + 5 votes; it is **not**
+re-chosen on the fresh set. Recovered share per seed, as before. The shift of U and B1, which were not selected, shows
+how much the puzzles differ in difficulty; a larger drop of the attacker than of those would suggest selection.
+
+**Reporting rule.** The fresh numbers are reported whatever they are. They replace the Llama and Qwen knights columns in
+Table 1, the figures and the abstract, and the old set is reported as the development set. Not covered, and said in the
+paper: the reasoning student (its methods were not chosen by test score) stays on the old puzzles, so its rows and
+these are measured on different test sets; cryptarithms (every answers-only attacker is below 0.5%); training-seed
+noise, since the same three trained students per method are used.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
