@@ -45,8 +45,10 @@ def main() -> int:
 
     import torch
     from clean_sweep.config import FullConfig
-    from clean_sweep.train import run_distill
+    from clean_sweep.train import distill, run_distill
     from clean_sweep.utils import set_seed
+    from dg_end_token import install
+    install(distill)
 
     cfg = FullConfig.from_yaml(a.config)
     cfg.distill.max_length = a.max_length

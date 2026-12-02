@@ -54,6 +54,8 @@ def main() -> int:
     from clean_sweep.train import distill as D
     from clean_sweep.train.collator import DataCollatorForCompletionOnlyLM
     from clean_sweep.utils import set_seed
+    from dg_end_token import install
+    install(D)
 
     cfg = FullConfig.from_yaml(a.config)
     set_seed(cfg.run.seed)

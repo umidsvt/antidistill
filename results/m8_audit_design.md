@@ -3364,6 +3364,23 @@ this student only where its untrained accuracy at 16,384 tokens is at most the t
 - A fourth job had loaded the old exit code (I0 validation, started four seconds before the fix); it hung after writing
   its complete output (500 problems) and was stopped by PID at 02:00 (GPU 7 idle for 9 minutes).
 
+**§43 running notes: end-token bug found before any stage 2 training (2026-12-02 03:30).** The Llama-3.1-8B smoke test
+failed twice: its config lists three end tokens, which the Distillation Game's `align_tokenizer_to_model` cannot set.
+Launcher 94 logged "smoke l8b failed: its students are not run". Checking the same function showed a worse problem for
+Qwen2.5-3B: a model whose config has no pad token gets its end token as pad token, and the trainer's collator leaves pad
+tokens out of the loss, so the student is never trained to stop (CPU check on the trainer's own text and collator:
+`<|im_end|>` masked). The Qwen smoke test had passed and would not have shown it. Such students could score too low,
+which would look like "no gap", the result the paper argues for.
+- **Fix:** `scripts/dg_end_token.py`, installed by `dg_train_from_traces.py` and `dg_full_ft.py`: the tokenizer's own end
+  token when the config lists several, and a pad token that is not the end token (`<|endoftext|>` for Qwen,
+  `<|finetune_right_pad_id|>` for Llama-3.1). After it, the CPU check shows the end token trained for all three students.
+- **Not affected:** every student trained through this code so far is unsloth/Llama-3.2-3B or -Instruct, whose configs
+  have one end token and their own pad token (the fix returns them unchanged); L1–L3 and L4–F7 therefore stay comparable.
+  The knights and cryptarithm students, Qwen included, use `kk_sft.py`, which sets its labels itself.
+- **Smoke tests again** (`scripts/96_smoke_fix.sh`): Llama-3.1-8B into `stage2/smoke/l8b`, the marker launcher 94 checks
+  when it starts each 8B student, so the 8B students run if and only if it passes; Qwen into `stage2/smoke/q3b_fixed`.
+  No launcher was edited, and no recipe setting changed.
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
