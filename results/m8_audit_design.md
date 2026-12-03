@@ -3405,6 +3405,32 @@ which would look like "no gap", the result the paper argues for.
 - **Scorer fix:** `reason_dg_score.py` counted each GSM8K reply twice in "all" (GSM8K problems have no level), so the log
   says 2,418 tries instead of 1,209. Every rate is unchanged; MATH was not affected. Re-scored after the fix.
 
+**§43 results (2026-12-03 16:52; from stored files).**
+- **Stage 1, test (5,000 MATH problems, seed 123, untrained 49.10%):** L1 49.26, **L2 50.28**, L3 48.20, L4 46.58, L5 46.84,
+  L6 47.12, F7 49.04. No variant comes near the 10-point rule; the best is +1.2. The rule chose L2 on the
+  contaminated validation set, and L2 also has the best test score. Choosing on test problems instead (option A, never
+  run as a rule) would most likely have given L2 too: over 1,000 random 1,000-problem selection sets it is best in 659, L1
+  in 197, F7 in 121.
+- **Stage 2 (`scripts/stage2_table.py` → `results/stage2_table.json`):** U − I0 at 8,192 tokens, 3 seeds; intervals over
+  seeds (t) and over problems (paired bootstrap).
+
+| Task | Student | I0 | U | U − I0 (seeds; problems) | U finished |
+|---|---|---|---|---|---|
+| GSM8K | Llama-3.2-3B-Instruct | 82.1 / 81.9 / 82.8 | 82.7 / 82.0 / 82.3 | **+0.1** (-1.3 to +1.4; -1.3 to +1.5) | 100–100% |
+| GSM8K | Qwen2.5-3B-Instruct | 87.3 / 87.0 / 87.6 | 84.1 / 83.4 / 84.2 | **-3.4** (-4.0 to -2.8; -4.8 to -2.0) | 100–100% |
+| GSM8K | Llama-3.1-8B-Instruct | 86.9 / 87.6 / 87.1 | 89.0 / 88.8 / 88.2 | **+1.5** (+0.2 to +2.8; +0.2 to +2.8) | 100–100% |
+| MATH | Llama-3.2-3B-Instruct | 49.1 / 47.6 / 49.1 | 50.3 / 49.3 / 48.9 | **+0.9** (-1.7 to +3.4; -0.1 to +1.8) | 66–69% |
+| MATH | Qwen2.5-3B-Instruct | 65.6 / 66.5 / 66.8 | 60.4 / 62.0 / 60.4 | **-5.4** (-7.7 to -3.0; -6.2 to -4.5) | 70–73% |
+| MATH | Llama-3.1-8B-Instruct | 52.3 / 51.9 / 52.4 | 58.8 / 58.6 / 59.6 | **+6.8** (+5.9 to +7.7; +5.9 to +7.7) | 71–74% |
+
+  No student reaches the 10-point rule on either task. The largest gap is Llama-3.1-8B on MATH, +6.8. Qwen gets worse
+  with the teacher's solutions on both tasks (−3.4 and −5.4), and its MATH students finish only 70–73% of the problems
+  within 8,192 tokens (untrained 99%). This holds for all three trained students on MATH (66–74%). So U is measured with
+  this recipe and this budget; a longer budget could raise it, as on the puzzles.
+- **Incidents:** a training and an STaR-c run ran out of memory on GPU 0 at their first try (another user's job had
+  started on the GPU after ours claimed it), and one Qwen scoring failed to start its engine on GPU 1. All three
+  succeeded at the second try; no result is missing.
+
 ## 44. The reasoning student's self-training on cryptarithms (2026-12-01; go-ahead from the user)
 
 **Why (a reviewer's concern, W5).** The reasoning student's cryptarithm gap is 4.9 points at 16,384 tokens but 29.2
@@ -3422,6 +3448,21 @@ teacher's answers, or with no teacher, recovers that is not measured.
   scored on the 1,000 test cryptarithms at 16,384 tokens, with 4,096 and 8,192 from the same replies.
 - **Read-out:** recovered share at 8,192 tokens (I0 44.3, U 73.5, seed 123) and at 16,384 (I0 71.9, U 76.8), and
   STaR-c − SelfMaj-c, seed-paired.
+
+**§44 results (cryptarithms, the reasoning student, 1,000 test puzzles; I0 and U are seed 123 only).**
+
+| Student | 4,096 | 8,192 | 16,384 |
+|---|---|---|---|
+| I0 (s123) | 3.7 | 44.3 | 71.9 |
+| SelfMaj-c, own majority, no teacher (s123 / 124 / 125) | 1.9 / 1.3 / 5.7 | 57.8 / 56.4 / 53.1 | 86.3 / 87.1 / 74.8 |
+| STaR-c, teacher's answers (s123 / 124 / 125) | 2.5 / 2.1 / 6.9 | 56.0 / 57.1 / 51.9 | 85.0 / 86.7 / 73.2 |
+| U, teacher's solutions (s123) | 48.8 | 73.5 | 76.8 |
+
+- At 16,384 tokens both self-trained students pass U on seeds 123 and 124 (85–87 against 76.8), and seed 125 is about
+  12 points lower for both (same data order within a seed). STaR-c − SelfMaj-c, seed-paired: −1.3, −0.4, −1.6 (mean −1.1):
+  the teacher's answers add nothing over the student's own majority, as on the puzzles (−0.6).
+- At 8,192 tokens self-training recovers about 40% of the gap (mean 55.7 for SelfMaj-c against I0 44.3 and U 73.5); at
+  4,096 nothing (U 48.8). What only the solutions add here is again shorter reasoning.
 
 ## 45. A fresh test set for the instruction-tuned students on the knights puzzles (2026-12-02; go-ahead from the user, queued behind §43–44)
 
@@ -3452,6 +3493,22 @@ Table 1, the figures and the abstract, and the old set is reported as the develo
 paper: the reasoning student (its methods were not chosen by test score) stays on the old puzzles, so its rows and
 these are measured on different test sets; cryptarithms (every answers-only attacker is below 0.5%); training-seed
 noise, since the same three trained students per method are used.
+
+**§45 results (2026-12-03 10:22; `kk_fresh_table.py`, written before the scoring).** Attacker = copies + RL + 5 votes.
+
+| | Llama: fresh / old | Qwen: fresh / old |
+|---|---|---|
+| untrained | 0.6 / 0.8 | 1.5 / 2.1 |
+| answers only (B1) | 16.0 / 16.9 | 12.0 / 13.5 |
+| + RL (B5) | 22.5 / 25.5 | 15.5 / 16.7 |
+| attacker | **36.0** (32.4 to 39.5) / 36.1 | **28.6** (25.7 to 31.5) / 30.2 |
+| U | 54.1 / 53.9 | 63.0 / 62.8 |
+| recovered share | **66.1%** (57.4 to 74.9) / 66.6% | **44.1%** (37.6 to 50.7) / 46.3% |
+| U − attacker | 18.1 / 17.8 | 34.4 / 32.6 |
+
+The attacker moves by −0.2 (Llama) and −1.6 (Qwen) points, within the shifts of B1 (−0.9, −1.5) and U (+0.2, +0.2),
+which no decision used. No sign that the choice of method fitted the old puzzles. By the reporting rule the fresh
+numbers replace the knights columns of Table 1, the figures and the abstract; the old set becomes the development set.
 
 ## Sources
 
