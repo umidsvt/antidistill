@@ -60,7 +60,7 @@ def score(task: str, row: dict, text: str):
     part = answer_part(text)
     if part is None:
         return None, False, 0.0
-    if task in ("gsm8k", "math"):   # scored later with the setup's checker (reason_dg_score.py)
+    if task in ("gsm8k", "math", "dmath"):   # scored later with the setup's checker (reason_dg_score.py)
         return part, False, 0.0
     if task == "kk":
         lab = parse_labels(part, row["names"], reasoning=False)
@@ -73,7 +73,7 @@ def score(task: str, row: dict, text: str):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", choices=["kk", "crypt", "gsm8k", "math"], required=True)
+    ap.add_argument("--task", choices=["kk", "crypt", "gsm8k", "math", "zebra", "prog", "dmath"], required=True)
     ap.add_argument("--puzzles", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--model", default=MODEL)

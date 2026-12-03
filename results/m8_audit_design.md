@@ -3510,6 +3510,46 @@ The attacker moves by −0.2 (Llama) and −1.6 (Qwen) points, about as much as 
 which no decision used. No sign that the choice of method fitted the old puzzles. By the reporting rule the fresh
 numbers replace the knights columns of Table 1, the figures and the abstract; the old set becomes the development set.
 
+## 46. A third task: checking three candidates (fixed 2026-12-03 17:12, before any result; go-ahead from the user: "Check candidates except the 1. Math")
+
+**Why.** GSM8K and MATH leave no gap (§43), so the paper has two tasks with a gap, both puzzles with a program solver.
+A third task would widen the range. The user asked to check three candidates (not MATH at a longer budget). This is a
+pilot only: nothing is trained, and a full build needs a separate go-ahead and the user's choice.
+
+**Candidates.**
+- **Zebra 4×3** (Reasoning Gym, full arrangement; §34 round 2 already measured the teacher at 77% and Llama at 1% on
+  `data/rg/pilot2_zebra.jsonl`). Added here: Qwen and the reasoning student on the same file (both levels, 3×4 and 4×3).
+- **Program-output prediction** (`scripts/prog_make.py`, new): random Python functions over four integer variables with
+  for loops (up to two deep) and if/else, executed to get the printed output `(x, y)`. Levels by the number of lines
+  executed inside the function: P1 15–30, P2 31–60, P3 61–120, P4 121–240. Dropped: values outside ±9,999, a returned
+  variable that ends at its initial value or at 0 (copying or guessing), repeated programs. Pool: unlimited (1,961
+  generated for 400 kept). Most common answer per level: at most 3%. File `data/prog/pilot.jsonl` (seed 46001,
+  100 per level). Answer: the last `OUTPUT: ...` line, spaces ignored; exact match.
+- **Hard DeepMath** (`scripts/dmath_make.py`, DeepMath-103K, MIT): levels by the dataset's rating, never by our models'
+  results: D6 = 6.0–6.5, D7 = 7.0–7.5, D8 = 8.0, D8.5 = 8.5–10. Dropped: yes/no and true/false answers (15,601),
+  answers the setup's checker cannot parse (0), questions matching a GSM8K/MATH test problem (1). Pools after that:
+  21,842 / 11,608 / 6,783 / **1,795** (D8.5 is too small for 2,000 training + 1,000 test problems). The most common
+  answer, "0", is 12 / 17 / 19 / 19% of each pool: a student that always answers 0 scores that much, which an
+  answers-only attacker could learn. Prompt: the question and "Please reason step by step, and put your final answer
+  within \\boxed{}"; scored with the setup's checker. File `data/dmath/pilot.jsonl` (seed 46002, 100 per level).
+  Earlier evidence (§10): R1-Distill-Qwen-7B solved 74% of problems rated ≥ 8 at 16,384 tokens.
+
+**Models and settings** (as §34): teacher R1-Distill-Qwen-32B (tensor parallel 2, 8,192 new tokens), Llama-3.2-3B-Instruct
+and Qwen2.5-3B-Instruct (4,096), one try each, temperature 0.6, top-p 0.95 (`scripts/rg_pilot.py`, which now scores
+`prog` and `dmath` through `scripts/rg_common.py`). Reasoning student Ministral-3-3B-Reasoning-2512, one try, 16,384
+tokens, temperature 0.7, top-p 0.95, also read at 4,096 and 8,192 (`scripts/reason_eval.py`; DeepMath replies scored
+afterwards with `scripts/reason_dg_score.py`).
+
+**Rule (fixed now).** A level qualifies if the teacher solves ≥ 70% (finished within 8,192 tokens) and **both**
+instruction-tuned students ≤ 10%; per candidate, the hardest qualifying level; DeepMath also needs ≥ 3,000 problems in
+the level's pool. For the reasoning student, a level gives it room for a gap if it solves ≤ teacher − 15 at 16,384
+tokens (§41). Reported for every level: solve rate, finished share, mean tokens, and for DeepMath the always-"0" score.
+The pilots are one try on 100 problems per level (95% interval about ±9 points near 70%); a level near a threshold is
+reported as such, not re-sampled until it passes.
+
+**Launch.** `scripts/97_task_check.sh`: teacher runs on GPU pairs, students on single GPUs, from GPUs 0, 1, 5, 6, 7
+(2 and 3 are in use by a labmate; 4 by the user's other project), with the claim files of §43. Output: `outputs/task_check/`.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

@@ -5,6 +5,9 @@ Rows (from scripts/rg_build.py): {"id", "task": "zebra" | "crypt", "level", "que
   zebra: "categories" (labels, e.g. Name, Animal), "values" (per category, as listed in the puzzle), "solution"
          (per house, one value per category)
   crypt: "letters" (sorted), "solution" ({letter: digit})
+  prog:  "program", "answer" (the exact printed output), from scripts/prog_make.py (m8 §46)
+  dmath: "answer", "solution" (\\boxed{answer}), from scripts/dmath_make.py (m8 §46); scored with the setup's checker,
+         which needs clean_sweep (PYTHONPATH=third_party/ext/distillation-game/src) and math_verify (.venv-dg)
 """
 from __future__ import annotations
 
@@ -67,13 +70,43 @@ def parse_crypt(text: str, row: dict, reasoning: bool = False) -> dict[str, int]
     return best
 
 
+def _norm_out(s: str) -> str:
+    return re.sub(r"\s+", "", s).strip("*`'\".")
+
+
+def parse_prog(text: str, row: dict, reasoning: bool = False) -> str | None:
+    """The last 'OUTPUT: ...' line of the answer part (markdown bold and code marks allowed), without spaces."""
+    part = final_part(text, reasoning)
+    if part is None:
+        return None
+    found = re.findall(r"OUTPUT\**\s*:\s*(.+)", part, re.IGNORECASE)
+    return _norm_out(found[-1]) if found else None
+
+
+def parse_dmath(text: str, row: dict, reasoning: bool = False) -> dict | None:
+    """The setup's checker on the answer part: {"answer": extracted, "correct": bool}; None if nothing is extracted."""
+    part = final_part(text, reasoning)
+    if part is None:
+        return None
+    from clean_sweep.eval.correctness import check_trace_correctness
+    r = check_trace_correctness(part, row["solution"])
+    if r["extracted_answer"] is None and not r["correct"]:
+        return None
+    return {"answer": r["extracted_answer"], "correct": bool(r["correct"])}
+
+
 def parse(text: str, row: dict, reasoning: bool = False):
-    return (parse_zebra if row["task"] == "zebra" else parse_crypt)(text, row, reasoning)
+    return {"zebra": parse_zebra, "crypt": parse_crypt, "prog": parse_prog, "dmath": parse_dmath}[row["task"]](
+        text, row, reasoning)
 
 
 def correct(parsed, row: dict) -> bool:
     if parsed is None:
         return False
+    if row["task"] == "prog":
+        return parsed == _norm_out(row["answer"])
+    if row["task"] == "dmath":
+        return parsed["correct"]
     if row["task"] == "zebra":
         return [[_norm(x) for x in h] for h in parsed] == [[_norm(x) for x in h] for h in row["solution"]]
     return parsed == {k: int(v) for k, v in row["solution"].items()}
@@ -83,6 +116,11 @@ def cell_accuracy(parsed, row: dict) -> float:
     """Share of cells (zebra) or letters (crypt) right; 0 for an unreadable answer."""
     if parsed is None:
         return 0.0
+    if row["task"] == "dmath":
+        return float(parsed["correct"])
+    if row["task"] == "prog":   # share of the printed values right, position by position
+        got, ref = parsed.strip("()").split(","), _norm_out(row["answer"]).strip("()").split(",")
+        return sum(a == b for a, b in zip(got, ref)) / len(ref)
     if row["task"] == "zebra":
         pairs = [(_norm(a), _norm(b)) for ph, sh in zip(parsed, row["solution"]) for a, b in zip(ph, sh)]
     else:
