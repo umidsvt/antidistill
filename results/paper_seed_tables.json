@@ -197,5 +197,25 @@
     53.9
    ]
   }
+ },
+ "Cryptarithms, reasoning (16,384 tokens)": {
+  "accuracy": {
+   "self-training, own majority": [
+    86.3,
+    87.1,
+    74.8
+   ],
+   "self-training, teacher's answers": [
+    85.0,
+    86.7,
+    73.2
+   ]
+  },
+  "bootstrap": {
+   "self-training, teacher's answers - self-training, own majority": [
+    -2.8666666666666667,
+    0.6666666666666666
+   ]
+  }
  }
 }

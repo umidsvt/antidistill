@@ -60,6 +60,19 @@ COLUMNS = {
                            ("answers only (B1)", lambda s: from_tries(f"rg/crypt/students/B1_Q_s{s}/test")),
                            ("teacher's solutions (U)", lambda s: from_tries(f"rg/crypt/students/U_Q_s{s}/test"))],
 }
+# m8 §45: the instruction-tuned students' knights columns on the fresh test set (python3 -I scripts/paper_seed_tables.py fresh)
+FRESH = {
+    "Knights, Llama": [(n, (lambda c: lambda s: from_votes(f"kk_fresh/l_{c}_s{s}") if c == "VOTES" else from_results(f"kk_fresh/l_{c}_s{s}"))(c))
+                       for n, c in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"), ("answers + copies", "COP"),
+                                    ("+ RL", "COPRL"), ("+ votes", "VOTES"), ("teacher's solutions (U)", "U"))],
+    "Knights, Qwen": [(n, (lambda c: lambda s: from_votes(f"kk_fresh/q_{c}_s{s}") if c == "VOTES" else from_results(f"kk_fresh/q_{c}_s{s}"))(c))
+                      for n, c in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"), ("answers + copies", "COP"),
+                                   ("+ RL", "COPRL"), ("+ votes", "VOTES"), ("teacher's solutions (U)", "U"))],
+}
+# m8 §44: the reasoning student's cryptarithm self-training (its untrained and U students exist for seed 123 only)
+COLUMNS["Cryptarithms, reasoning (16,384 tokens)"] = [
+    ("self-training, own majority", lambda s: from_tries(f"reasoning/SelfMajc_crypt_s{s}/test", 16384)),
+    ("self-training, teacher's answers", lambda s: from_tries(f"reasoning/STaRc_crypt_s{s}/test", 16384))]
 COMPARE = {
     "Knights, Llama": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],
     "Knights, Qwen": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],
@@ -68,6 +81,7 @@ COMPARE = {
                                            ("answers only (B1)", "untrained")],
     "Cryptarithms, Llama": [("teacher's solutions (U)", "answers only (B1)")],
     "Cryptarithms, Qwen": [("teacher's solutions (U)", "answers only (B1)")],
+    "Cryptarithms, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority")],
 }
 
 
@@ -78,9 +92,12 @@ def tci(xs):
 
 
 def main() -> None:
+    import sys
+    fresh = sys.argv[1:] == ["fresh"]
+    cols = {**COLUMNS, **FRESH} if fresh else COLUMNS
     rng = random.Random(0)
     res = {}
-    for col, rows in COLUMNS.items():
+    for col, rows in cols.items():
         data = {name: [f(s) for s in SEEDS] for name, f in rows}
         ids = sorted(data[rows[0][0]][0])
         for name, per in data.items():
@@ -107,7 +124,7 @@ def main() -> None:
             d = [x - y for x, y in zip(acc[a], acc[b])]
             m, tlo, thi = tci(d)
             print(f"  {a} - {b}: {m:+.1f}; seeds (t) {tlo:.1f} to {thi:.1f}; puzzles (bootstrap) {lo:.1f} to {hi:.1f}")
-    Path(__file__).resolve().parent.parent.joinpath("results", "paper_seed_tables.json").write_text(json.dumps(
+    Path(__file__).resolve().parent.parent.joinpath("results", "paper_seed_tables_fresh.json" if fresh else "paper_seed_tables.json").write_text(json.dumps(
         {col: {"accuracy": acc, "bootstrap": {f"{a} - {b}": v for (a, b), v in boots.items()}}
          for col, (acc, boots) in res.items()}, indent=1))
 

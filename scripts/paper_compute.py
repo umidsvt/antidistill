@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """GPU-hours for the paper's compute appendix, from the run times stored with each result (train_meta.json,
-train_info.json, summary.json, result.json; "minutes" or "train_minutes"), grouped by experiment family. Teacher runs
+train_info.json, summary.json, result.json, and the GSM8K/MATH scorings of dg_score_vllm.py; "minutes" or "train_minutes"), grouped by experiment family. Teacher runs
 are multiplied by their tensor-parallel GPU count. Runs before the 2026-10-29 machine rebuild are not on disk and are
 not counted; failed runs and smoke tests are not counted. Pure Python: python3 -I scripts/paper_compute.py"""
 import json
@@ -8,7 +8,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "outputs"
-FAMILY = [("phase0/teacher32b", "GSM8K/MATH: 32B teacher", 4), ("phase0/sweep", "GSM8K/MATH: recipe sweep (§43)", 1),
+FAMILY = [("phase0/teacher32b_math_r", "GSM8K/MATH: 32B teacher, extra samples (§43)", 2),
+          ("phase0/teacher32b", "GSM8K/MATH: 32B teacher", 4), ("phase0/sweep", "GSM8K/MATH: recipe sweep (§43)", 1), ("phase0/stage2", "GSM8K/MATH: three students (§43)", 1),
+          ("kk_fresh", "Knights: fresh test set (§45)", 1),
           ("phase0", "GSM8K/MATH: instruction-tuned students", 1), ("setup2", "GSM8K/MATH: base students (setup 2)", 1),
           ("kk_step2/gen", "Knights: teacher and pilots", 2), ("kk_pilot", "Knights: teacher and pilots", 2),
           ("kk_step2", "Knights: students trained on solutions", 1), ("kk_phase1", "Knights: answers-only baselines", 1),
@@ -28,8 +30,10 @@ def main() -> None:
     hours = defaultdict(float)
     seen = set()
     for f in ROOT.rglob("*.json"):
-        if f.name not in ("train_meta.json", "train_info.json", "summary.json", "result.json") or "smoke" in str(f):
-            continue
+        scored = f.parent.name in ("I0", "stage2", "sweep_math_s123") or f.name.endswith(("_8192.json", "_1024.json"))
+        if (f.name not in ("train_meta.json", "train_info.json", "summary.json", "result.json") and not
+                (str(f.relative_to(ROOT)).startswith("phase0") and scored)) or "smoke" in str(f):
+            continue   # GSM8K/MATH scorings (dg_score_vllm.py) store their run time under "summary" in their own file
         try:
             d = json.loads(f.read_text())
         except Exception:

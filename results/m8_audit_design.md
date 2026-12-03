@@ -3506,7 +3506,7 @@ noise, since the same three trained students per method are used.
 | recovered share | **66.1%** (57.4 to 74.9) / 66.6% | **44.1%** (37.6 to 50.7) / 46.3% |
 | U − attacker | 18.1 / 17.8 | 34.4 / 32.6 |
 
-The attacker moves by −0.2 (Llama) and −1.6 (Qwen) points, within the shifts of B1 (−0.9, −1.5) and U (+0.2, +0.2),
+The attacker moves by −0.2 (Llama) and −1.6 (Qwen) points, about as much as B1 (−0.9, −1.5) and U (+0.2, +0.2),
 which no decision used. No sign that the choice of method fitted the old puzzles. By the reporting rule the fresh
 numbers replace the knights columns of Table 1, the figures and the abstract; the old set becomes the development set.
 

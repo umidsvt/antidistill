@@ -11,17 +11,19 @@ defended solutions and train from the answers alone. The most any such defense c
 between a student trained on the teacher's solutions and the best answers-only student, the **answer floor**. We
 measure that gap in the setups the field uses (it is small or zero) and build a **puzzle testbed** where it is large.
 
-**Current state (2026-12-01): a findings paper on how far a teacher's answers take a student.** Two
+**Current state (2026-12-03): a findings paper on how far a teacher's answers take a student.** Two
 instruction-tuned students (Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct), one 32B reasoning teacher
 (R1-Distill-Qwen-32B), and two fresh tasks where the teacher's solutions are worth 42–61 points: **Knights-and-Knaves
-puzzles** and **cryptarithms** (Reasoning Gym, two 4-digit addends, unique solutions). GSM8K and MATH leave the
-instruct student no gap. Findings: on the puzzles the strongest answers-only attacker (answers-only SFT with renamed
-copies, RL, renaming votes) recovers **67%** of the gap (Llama, 3 seeds; Qwen 46%, 3 seeds) through a reasoning-free shortcut;
+puzzles** and **cryptarithms** (Reasoning Gym, two 4-digit addends, unique solutions). GSM8K and MATH leave
+instruction-tuned students at most 6.8 points (seven recipes; Llama-3.2-3B, Qwen2.5-3B, Llama-3.1-8B; m8 §43).
+Findings: on a fresh knights test set (m8 §45) the strongest answers-only attacker (answers-only SFT with renamed
+copies, RL, renaming votes) recovers **66%** of the gap (Llama, 3 seeds; Qwen 44%; first test set 67% and 46%) through a reasoning-free shortcut;
 on cryptarithms every answers-only attacker stays below 0.5%; and no answers-only method we tried teaches the students
 the first reasoning step (the bootstrap barrier). A reasoning student (Ministral-3-3B-Reasoning-2512, m8 §40–42) can
 take the step: on the puzzles (gap 25.7) self-training recovers 85% with the teacher's answers and 87% with its own
 majority answers and no teacher (3 seeds; the answers add −0.6 points, −5.8 to 4.7); on cryptarithms its gap is 4.9
-points (71.9% → 76.8%, seed 123), below the 10-point rule. The search for an answers-only method that teaches reasoning (Phase 2,
+points (71.9% → 76.8%, seed 123), below the 10-point rule, and self-training without the teacher passes U there at
+16,384 tokens (82.7% own majority, 81.6% teacher's answers, 3 seeds; m8 §44). The search for an answers-only method that teaches reasoning (Phase 2,
 m8 §29–38, [results/phase2_ideas.md](results/phase2_ideas.md)) ended negative and is reported in full in the paper's
 appendix. Earlier plan: [results/plan_answer_only.md](results/plan_answer_only.md); Phase 0 write-up:
 [results/phase0_results.md](results/phase0_results.md).
@@ -50,18 +52,18 @@ quarter of U − U₀ with a 95% interval over 3 seeds that excludes 0 (m8 §11,
 
 ## Results so far
 
-**How far the answers go (2026-12-01; m8 §31–39).** Test accuracy (%); means of 3 seeds (answers-only rows on
-cryptarithms: seed 123).
+**How far the answers go (2026-12-03; m8 §31–39, §45).** Test accuracy (%); means of 3 seeds (answers-only rows on
+cryptarithms: seed 123). Knights: the fresh test set (first set in m8 §45).
 
 | Student | Knights, Llama | Knights, Qwen | Cryptarithms, Llama | Cryptarithms, Qwen |
 | --- | --- | --- | --- | --- |
-| untrained | 0.8 | 2.1 | 0.0 | 0.0 |
-| teacher's answers only (B1) | 16.9 | 13.5 | 0.1 | 0.1 |
-| B1, then RL (B5) | 25.5 | 16.7 | 0.1 | 0.2 |
-| answers + renamed (relabeled) copies | 35.7 | 28.8 | 0.4 | 0.3 |
-| … then RL, then 5 renaming votes | **36.1** (31.5 to 40.8) | **30.2** (26.0 to 34.4) | 0.4 | 0.3 |
-| teacher's solutions (U) | 53.9 | 62.8 (58.9 to 66.6) | 42.0 (34.3 to 49.6) | 52.1 (49.9 to 54.3) |
-| recovered share of the gap | **67%** | 46% | 1% | 0% |
+| untrained | 0.6 | 1.5 | 0.0 | 0.0 |
+| teacher's answers only (B1) | 16.0 | 12.0 | 0.1 | 0.1 |
+| B1, then RL (B5) | 22.5 | 15.5 | 0.1 | 0.2 |
+| answers + renamed (relabeled) copies | 33.9 | 29.7 | 0.4 | 0.3 |
+| … then RL, then 5 renaming votes | **36.0** (32.4 to 39.5) | **28.6** (25.7 to 31.5) | 0.4 | 0.3 |
+| teacher's solutions (U) | 54.1 | 63.0 (56.8 to 69.1) | 42.0 (34.3 to 49.6) | 52.1 (49.9 to 54.3) |
+| recovered share of the gap | **66%** | 44% | 1% | 0% |
 
 **Why the answers do not teach reasoning (m8 §26–38).** The untrained student reaches the teacher's answer in 8 tries
 on 6.8% (Llama) / 12.2% (Qwen) of the puzzles, about what guessing gives; it cannot take the first reasoning step (one
