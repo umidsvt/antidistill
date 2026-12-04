@@ -6,6 +6,9 @@ P1 15-30, P2 31-60, P3 61-120, P4 121-240. Programs whose values leave [-9999, 9
 value or at 0, or that repeat an earlier program's text are dropped. Pure Python, CPU only:
 
     python3 -I scripts/prog_make.py --per 100 --seed 46001 --out data/prog/pilot.jsonl
+    # full build (m8 §47): one level, splits distinct from each other and from the pilot
+    python3 -I scripts/prog_make.py --levels P3 --split train:2000,test:1000,val:500 --seed 46003 \
+        --exclude data/prog/pilot.jsonl --out data/prog/p3
 """
 from __future__ import annotations
 
@@ -93,6 +96,7 @@ def run(src):
             steps[0] += 1
             if any(isinstance(x, int) and abs(x) > LIMIT for x in frame.f_locals.values()):
                 bad[0] = True
+                raise OverflowError   # stop here: a loop that keeps multiplying builds huge integers slowly
         return tracer
     buf = io.StringIO()
     old = sys.gettrace()
@@ -115,12 +119,18 @@ def main() -> None:
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--exclude", nargs="*", default=[], help="program files whose programs must not be repeated")
+    ap.add_argument("--levels", nargs="*", default=list(LEVELS))
+    ap.add_argument("--split", default="", help="e.g. train:2000,test:1000: one level, files <out>_<split>.jsonl")
     a = ap.parse_args()
+    if a.split:
+        assert len(a.levels) == 1, "--split takes one level"
+        sizes = [(k, int(v)) for k, v in (x.split(":") for x in a.split.split(","))]
+        a.per = sum(n for _, n in sizes)
     rng = random.Random(a.seed)
     seen = set()
     for f in a.exclude:
         seen |= {json.loads(x)["program"] for x in open(f)}
-    got = {k: [] for k in LEVELS}
+    got = {k: [] for k in a.levels}
     tried = 0
     while any(len(v) < a.per for v in got.values()):
         tried += 1
@@ -135,16 +145,24 @@ def main() -> None:
         if any(x == y or x == 0 for x, y in zip(final, init)):   # every returned variable changes, and none is 0
             continue                                              # (no copying an initial value; 0 is the common guess)
         for lev, (lo, hi) in LEVELS.items():
-            if lo <= steps <= hi and len(got[lev]) < a.per:
+            if lev in got and lo <= steps <= hi and len(got[lev]) < a.per:
                 seen.add(src)
                 got[lev].append({"id": f"prog_{a.seed}_{lev}_{len(got[lev])}", "task": "prog", "level": lev,
                                  "program": src, "answer": out, "steps": steps,
                                  "question": QUESTION.format(src=src)})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w") as f:
-        for lev in LEVELS:
-            for row in got[lev]:
-                f.write(json.dumps(row) + "\n")
+    if a.split:   # the programs come in random order, so consecutive slices are random splits
+        rows, i = got[a.levels[0]], 0
+        for name, n in sizes:
+            with open(f"{a.out}_{name}.jsonl", "w") as f:
+                for row in rows[i:i + n]:
+                    f.write(json.dumps({**row, "id": row["id"].replace(f"prog_{a.seed}_", f"prog_{name}_")}) + "\n")
+            i += n
+    else:
+        with open(a.out, "w") as f:
+            for lev in a.levels:
+                for row in got[lev]:
+                    f.write(json.dumps(row) + "\n")
     print(json.dumps({"programs generated": tried, "kept": {k: len(v) for k, v in got.items()}, "out": a.out}))
 
 

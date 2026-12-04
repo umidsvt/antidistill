@@ -3575,6 +3575,13 @@ reported as such, not re-sampled until it passes.
 - **Zebra 4×3 qualifies for both instruction-tuned students** (Qwen 0%). The reasoning student's run waits: a labmate's
   job holds a context on all eight GPUs, and the launcher waits for idle GPUs (rule 4).
 
+**§46 decisions (2026-12-03 20:42, the user).** (1) Program-output prediction is built at **P3**, not P4 as the rule
+said: the user's choice, so that the teacher is safely above 70% (88%) and the reasoning student keeps room for a gap
+(69% against 73%). A deviation from the rule, made after seeing the pilot. (2) DeepMath goes into the paper's appendix as
+a checked task that does not qualify. (3) The zebra run of the reasoning student was stopped before it started (no
+GPU was used): the user asked to keep the GPUs free until Monday 2026-12-07 for a labmate. (4) The full build of the
+program task follows the cryptarithms (§36–37, §42, §44) and starts after that date, with the user's go.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
