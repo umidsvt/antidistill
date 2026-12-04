@@ -3550,6 +3550,31 @@ reported as such, not re-sampled until it passes.
 **Launch.** `scripts/97_task_check.sh`: teacher runs on GPU pairs, students on single GPUs, from GPUs 0, 1, 5, 6, 7
 (2 and 3 are in use by a labmate; 4 by the user's other project), with the claim files of §43. Output: `outputs/task_check/`.
 
+**§46 results (2026-12-03 20:12; `outputs/task_check/`, from the stored summaries).** Solve rate (%) / finished (%);
+100 problems per level, one try.
+
+| Level | Teacher (8,192) | Llama (4,096) | Qwen (4,096) | Reasoning student, 16,384 (8,192) |
+|---|---|---|---|---|
+| Programs P1 | 98 / 100 | 14 / 100 | 33 / 100 | 92 (92) |
+| Programs P2 | 93 / 100 | 6 / 95 | 9 / 100 | 74 (74) |
+| Programs P3 | 88 / 99 | 6 / 90 | 8 / 98 | 69 (64) |
+| Programs P4 | **75** / 99 | 4 / 88 | 6 / 93 | 63 (46) |
+| DeepMath D6 | 73 / 78 | 24 / 84 | 42 / 99 | 61 (32) |
+| DeepMath D7 | 70 / 76 | 12 / 88 | 41 / 100 | 44 (16) |
+| DeepMath D8 | 60 / 69 | 19 / 94 | 33 / 98 | 29 (8) |
+| DeepMath D8.5 | 51 / 66 | 25 / 93 | 38 / 99 | 21 (9) |
+| Zebra 4×3 (teacher, Llama: §34) | 77 / 90 | 1 / 74 | 0 / 93 | waiting for a GPU |
+
+- **Program-output prediction qualifies at P2, P3 and P4**; by the rule the level is **P4**, the hardest, where the
+  teacher's 75% is close to the 70% threshold (one try on 100 programs). The reasoning student has room for a gap
+  (≤ teacher − 15) at P2 (74 against 78) and P3 (69 against 73), not at P4 (63 against 60); at 8,192 tokens it solves
+  46% of P4.
+- **DeepMath does not qualify:** both instruction-tuned students solve more than 10% at every level (Llama 12–25%, Qwen
+  33–42%), and the teacher reaches 70% only at D6 and D7. The answer "0" is right on 14–23% of these problems; it is
+  the answer of half of Llama's correct replies at D6 (12 of 24).
+- **Zebra 4×3 qualifies for both instruction-tuned students** (Qwen 0%). The reasoning student's run waits: a labmate's
+  job holds a context on all eight GPUs, and the launcher waits for idle GPUs (rule 4).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
