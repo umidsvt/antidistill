@@ -1,0 +1,14 @@
+{
+ "gsm8k": {
+  "replies": 3627,
+  "accuracy (mean of seeds)": 0.6,
+  "repeat the question (%)": 42.1,
+  "run of a repeated short string (%)": 22.1
+ },
+ "math": {
+  "replies": 14910,
+  "accuracy (mean of seeds)": 0.8,
+  "repeat the question (%)": 49.0,
+  "run of a repeated short string (%)": 25.8
+ }
+}

@@ -3705,6 +3705,19 @@ same reconstruction gives 97.35% on GSM8K against the 96.6% in §24 and the pape
   "broad knowledge does not transfer" from other explanations (capacity, contamination, budget); breadth stays a
   hypothesis.
 
+**§47 observation, the untrained base student's replies (2026-12-04; `scripts/base_replies.py` →
+`results/base_replies.json`, CPU, from `outputs/setup2/base_<task>_s<seed>.json`).** Over seeds 123–125, 42.1% (GSM8K)
+and 49.0% (MATH) of its replies begin by repeating the question, and 22.1% and 25.8% contain a run of one short string
+repeated 20 or more times; it solves 0.6% and 0.8% (stored mean 0.847%; the paper's 0.9% was a double rounding of the
+recorded 0.85% and is corrected to 0.8%). This quantifies §9.3's note that it does not answer the chat prompt.
+
+**Paper (2026-12-04, the user's go for the framing).** The generic/teacher-specific split is stated in Section 2 (a
+student trained on an open model's solutions reads nothing from the teacher, so no defense changes it), Section 3
+(GSM8K/MATH: the gain is generic for the base student and absent for instruction-tuned students; on the puzzles open
+models' solutions give the base student 0.5–12.9% against the teacher's 48.8%), the abstract, introduction,
+contributions, Section 6, related work (LIMA, LIMO, s1), limitations and conclusion; check 3's table and this
+observation are in the appendix. The mechanism (what the solutions teach the base student) waits for checks 1–2.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
