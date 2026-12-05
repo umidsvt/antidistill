@@ -12,6 +12,9 @@ alone. Loss on the target tokens only; LoRA rank 128 on the text decoder's proje
 
     CUDA_VISIBLE_DEVICES=1 .venv-r/bin/python scripts/reason_sft.py --task kk \
         --train-set outputs/kk_step2/train_sets/U.jsonl --out outputs/reasoning/U_kk_s123 --seed 123
+
+--task gsm8k|math (m8 §43 addition): rows carry the setup's chat messages, encoded as reason_eval.py does
+(scripts/reason_dg_sets.py builds them). --dry-run encodes the set and reports lengths without loading the model (CPU).
 """
 from __future__ import annotations
 
@@ -39,7 +42,7 @@ def split_teacher(text: str) -> tuple[str | None, str, bool]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", choices=["kk", "crypt"], required=True)
+    ap.add_argument("--task", choices=["kk", "crypt", "gsm8k", "math"], required=True)
     ap.add_argument("--train-set", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, required=True)
@@ -50,6 +53,7 @@ def main() -> int:
     ap.add_argument("--max-length", type=int, default=9216)
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--dry-run", action="store_true", help="encode the set, report lengths, do not train")
     a = ap.parse_args()
     import torch
     from huggingface_hub import hf_hub_download
@@ -69,7 +73,10 @@ def main() -> int:
         rows = rows[:a.limit]
     examples, truncated, unclosed = [], 0, 0
     for r in rows:
-        q = {"quiz": r.get("quiz", r.get("question"))} if a.task == "kk" else {"question": r.get("quiz", r.get("question"))}
+        if a.task in ("gsm8k", "math"):
+            q = r
+        else:
+            q = {"quiz": r.get("quiz", r.get("question"))} if a.task == "kk" else {"question": r.get("quiz", r.get("question"))}
         prompt = mt.encode_chat_completion(ChatCompletionRequest(
             messages=[system, {"role": "user", "content": user_text(a.task, q)}])).tokens
         reasoning, answer, closed = split_teacher(r["text"])
@@ -85,6 +92,12 @@ def main() -> int:
         if len(ids) > a.max_length:
             ids, truncated = ids[:a.max_length], truncated + 1
         examples.append({"input_ids": ids, "labels": [-100] * len(prompt) + ids[len(prompt):]})
+    if a.dry_run:
+        n = sorted(len(e["input_ids"]) for e in examples)
+        print(json.dumps({"examples": len(examples), "truncated": truncated, "unclosed thinking": unclosed,
+                          "max_length": a.max_length, "mean_tokens": round(sum(n) / len(n), 1), "longest": n[-1],
+                          "p99": n[int(0.99 * (len(n) - 1))]}))
+        return 0
 
     class DS(torch.utils.data.Dataset):
         def __len__(self):

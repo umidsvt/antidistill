@@ -3582,6 +3582,35 @@ a checked task that does not qualify. (3) The zebra run of the reasoning student
 GPU was used): the user asked to keep the GPUs free until Monday 2026-12-07 for a labmate. (4) The full build of the
 program task follows the cryptarithms (§36–37, §42, §44) and starts after that date, with the user's go.
 
+**§43 addition, the reasoning student trained on GSM8K and MATH (2026-12-04; the user's decision).** §43's rule
+trained U for this student only with at least 15 points of room below the teacher at 16,384 tokens; it had 10.2
+(GSM8K, 86.4% against 96.6%) and 5.7 (MATH, 87.6% against 93.3%), so nothing was trained and the paper's Figure 2b
+marked it "not trained". The user overruled this: on cryptarithms the same student had 5.5 points of room and U was
+trained to measure the gap rather than infer it (§42 addition: 4.9 points), and Figure 2b needs a measured point for
+every student. A change to a fixed rule, made by the user after seeing the untrained results.
+- **U:** `reason_sft.py --task gsm8k|math` on the 32B teacher's solutions that the instruction-tuned students of §43
+  stage 2 used (`outputs/phase0/teacher32b_<task>/train_s<seed>.json`, one sample per problem, own-answer final
+  lines), with the setup's prompts as at test time; **recipe L2**, the recipe Figure 2b uses for every 32B-teacher
+  student: unfinished solutions dropped (GSM8K 1 / 1 / 0, MATH 261 / 271 / 274 for seeds 123 / 124 / 125), learning rate
+  2e-4, 3 epochs, LoRA rank 128 on the text decoder, effective batch 24, 9,216 tokens (`--dry-run`: no example is cut;
+  longest 9,142). The target is the setup's training text in the student's format ([THINK] teacher reasoning
+  [/THINK] the teacher's answer part and own-answer final line, then the student's end token; the teacher's literal
+  end-of-sentence string is removed). Sets: `scripts/reason_dg_sets.py` → `outputs/reasoning/sets/U_<task>_s<seed>.jsonl`.
+  Differs from this student's U on the puzzles and cryptarithms (lr 5e-4, cut-off solutions kept) because Figure 2b's
+  32B-teacher rows all use L2, chosen on held-out MATH training problems.
+- **Seeds 123–125** for U, and the untrained student (I0) for seeds 124–125 (seed 123 exists), so the row is a 3-seed
+  mean like the other students' rows.
+- **Scoring:** `reason_eval.py` on the 1,209 GSM8K-Platinum and 5,000 MATH test problems (MATH in two halves),
+  16,384 tokens, temperature 0.7, top-p 0.95, the seed as sampling seed; `reason_dg_score.py` with the setup's checker,
+  the answer after the last [/THINK], also read at 4,096 and 8,192 tokens.
+- **Read-out:** U − I0 per task, seed-paired, with a 95% t interval, and the share of replies finished; the §24 rule
+  (U − I0 ≥ 10 points with an interval above zero) as for the other students. Figure 2b's reasoning rows, Section 3 and
+  the appendix's student table.
+- **Launcher** `scripts/98_reason_dg.sh`: one GPU per job, the first free GPU with a claim file, seed 123 first.
+  Estimated 30–35 GPU-hours (training about 2 hours on MATH and 1 on GSM8K per seed, from the 108 minutes of U on the
+  knights puzzles; the untrained MATH run took 6 GPU-hours). **Starts no earlier than Monday 2026-12-07** (GPUs kept
+  free for a labmate) and only with the user's go.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
