@@ -3611,6 +3611,71 @@ every student. A change to a fixed rule, made by the user after seeing the untra
   knights puzzles; the untrained MATH run took 6 GPU-hours). **Starts no earlier than Monday 2026-12-07** (GPUs kept
   free for a labmate) and only with the user's go.
 
+## 47. Why the standard setups show no teacher-specific gain: three checks (2026-12-04; planned with the user, not started)
+
+**Why.** The paper's story for GSM8K/MATH becomes: a distillation gain has a *generic* part, which any solution writer
+provides (producing a solution in the expected form; using what the student already knows), and a *teacher-specific*
+part, which only the teacher provides; a defense can protect only the second. Measured so far: with the base student
+the gain is generic (a 3B chat model's solutions give U's 59.8% on GSM8K; Qwen2.5-7B-Instruct's 58.9%; §12, §18), and
+with instruction-tuned students there is no gain (§24, §43), although on MATH the teacher solves 93% and Llama-3B
+49%. The mechanism is so far an interpretation. Supporting observation, §9.3 (2026-10-27): the untrained base model
+does not follow the setup's chat prompt; its attempts were mostly unrelated text, so level A needed few-shot prompts.
+Three checks test the interpretation; the measured statements (R_B = U, I0 ≈ U) stand whatever they show.
+
+**Check 1, the base student prompted with worked examples (no training).** Is the knowledge already in the model?
+- Base Llama-3.2-3B (`unsloth/Llama-3.2-3B`), the setup's test problems (GSM8K-Platinum 1,209; MATH 5,000), one try.
+- Prompt: raw text (no chat template), the few-shot prompts level A used (`dg_star.py --fewshot`): the 8 hand-written
+  GSM8K examples of Wei et al. (2022) and the 4 MATH examples of Lewkowycz et al. (2022). The examples are
+  human-written: no teacher.
+- The setup's sampling and budget for this student: temperature 0.6, top-p 0.95, 1,024 new tokens; sampling seeds
+  123–125. The completion is cut at its first stated answer and ends in a boxed answer as in level A
+  (`fewshot_solution`); the setup's grader. New script (`dg_fewshot_eval.py`, reusing `dg_star.py`'s prompts).
+- Read-out: accuracy, and the share of U's gain it recovers, (FS − U0) / (U − U0), with U0 and U from
+  `outputs/setup2/base_<task>_s<seed>.json` and the U runs of 2026-10-31 (same pipeline).
+- Reading, fixed now: share ≥ 50%: most of what the teacher's solutions give the base student is available from a
+  few examples without training (the knowledge is there; training mostly teaches it to answer). Share < 20%: prompting
+  does not unlock it, and the "already in the model" part of the story is not supported.
+
+**Check 2, the base student fine-tuned on non-math instruction data.** Is instruction following, without any math,
+what the teacher's solutions teach the base student?
+- Data: `databricks/databricks-dolly-15k` (CC BY-SA 3.0; written by people, so no stronger model's reasoning), to be
+  downloaded into the lab cache (13 MB). Math removed before sampling: drop an example if instruction, context or
+  response contains a digit-operator-digit pattern (`\d\s*[-+*/×÷=^]\s*\d`), `\boxed`, or one of calculate, compute,
+  solve, equation, arithmetic, math, percent; report the count dropped and 20 random kept examples. Then 5,238
+  examples (GSM8K's training-set size), sampled with seed 47.
+- Training: the setup's recipe for the base student's U (LoRA rank 128, lr 5e-4, 3 epochs, effective batch 24),
+  the student tokenizer's chat template, one user turn (instruction, then context if any) and the response as the
+  target, no system prompt. Seeds 123–125. Needs a chat-rows input to `dg_train_from_traces.py` (or a small TRL
+  script with the same settings).
+- Scoring: `dg_score_vllm.py` on GSM8K and MATH test at 1,024 tokens (the base student's setting), the setup's prompt
+  and answer forcing; one trained model per seed serves both tasks.
+- Read-out: accuracy and the share (R_inst − U0) / (U − U0), per task. Reading, fixed now: ≥ 50%: instruction
+  following without math explains most of the base student's gain. 20–50%: part of it. < 20%: the base student needs
+  math solutions; the generic part is then "solution practice", which any chat model's solutions provide (R_B = U),
+  not instruction following in general.
+
+**Check 3, where the instruction-tuned students gain on MATH (CPU only, stored files).** Does any part of the
+teacher's 45-point advantage transfer?
+- Per-problem files: I0 and U (recipe L2) for Llama-3.2-3B, Qwen2.5-3B and Llama-3.1-8B, seeds 123–125
+  (`outputs/phase0/I0/`, `outputs/phase0/stage2/`), the teacher (`outputs/phase0/teacher32b_math/test.json`); MATH
+  level from `data/dg/math_test.jsonl`, subject (`type`) from the setup's test split, joined by example id. Later also
+  the reasoning student (§43 addition).
+- Read-out per student, by level (1–5) and by subject (7): I0, U, the teacher; U − I0 seed-paired with a 95% t
+  interval; the share of the teacher's advantage transferred, (U − I0) / (T − I0); the share of U's replies finished
+  within 8,192 tokens (budget confound). Every cell is reported; none is selected. A cell with U − I0 ≥ 10 and an
+  interval above zero is reported as a candidate, with the caveat of 36 comparisons.
+- New script `scripts/math_breakdown.py` → `results/math_breakdown.json`.
+
+**Not planned (noted for the authors).** A direct test of "MATH is broad, the puzzles are narrow": train on one MATH
+subject vs a mixed set of the same size and compare the gain on that subject. Without it, breadth stays a hypothesis
+for the discussion, not a claim.
+
+**Paper, if the checks support it.** Section 3 states the generic/teacher-specific split, with Figure 2a gaining two
+markers (worked examples without training; non-math instruction data) next to the chat model's solutions; check 3 goes
+to the appendix with one sentence in Section 3. Compute: check 1 about 1–2 GPU-hours, check 2 about 3–4 (training
+20–30 minutes per seed, scoring both tasks), check 3 CPU only. Checks 1–2 start no earlier than 2026-12-07 and only
+with the user's go.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

@@ -6,7 +6,7 @@ P1 15-30, P2 31-60, P3 61-120, P4 121-240. Programs whose values leave [-9999, 9
 value or at 0, or that repeat an earlier program's text are dropped. Pure Python, CPU only:
 
     python3 -I scripts/prog_make.py --per 100 --seed 46001 --out data/prog/pilot.jsonl
-    # full build (m8 §47): one level, splits distinct from each other and from the pilot
+    # full build (m8 §48, to be written): one level, splits distinct from each other and from the pilot
     python3 -I scripts/prog_make.py --levels P3 --split train:2000,test:1000,val:500 --seed 46003 \
         --exclude data/prog/pilot.jsonl --out data/prog/p3
 """
