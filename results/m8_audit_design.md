@@ -3676,6 +3676,35 @@ to the appendix with one sentence in Section 3. Compute: check 1 about 1–2 GPU
 20–30 minutes per seed, scoring both tasks), check 3 CPU only. Checks 1–2 start no earlier than 2026-12-07 and only
 with the user's go.
 
+**§47 check 3, result (2026-12-04; `scripts/math_breakdown.py` → `results/math_breakdown.json`, CPU, from the stored
+per-problem files; go-ahead from the user).** MATH test, 8,192 tokens, recipe L2, seeds 123–125. Deviation found on
+the way: the teacher's stored `correct` field is the stale one (§24 scorer fix: 88.0%); the script rescores the
+teacher's replies with the setup's rule (reply, cue and forced answer), which gives 93.3%, the paper's figure. (The
+same reconstruction gives 97.35% on GSM8K against the 96.6% in §24 and the paper; to be checked.)
+
+| | Llama-3.2-3B: U − I0 | share of T − I0 | Qwen2.5-3B: U − I0 | Llama-3.1-8B: U − I0 | share of T − I0 |
+| --- | --- | --- | --- | --- | --- |
+| all (T 93.3) | +0.9 (−1.7 to 3.4) | 2% | −5.4 (−7.7 to −3.0) | +6.8 (5.9 to 7.7) | 17% |
+| Level 1 (T 97.3) | −2.4 (−9.6 to 4.8) | — | −4.7 | +1.0 (−3.3 to 5.3) | 8% |
+| Level 3 (T 94.9) | +0.9 (−4.6 to 6.3) | 2% | −5.3 | +6.2 (0.5 to 12.0) | 18% |
+| Level 5 (T 87.9) | +1.4 (−2.3 to 5.1) | 2% | −6.2 | +9.4 (6.5 to 12.4) | 15% |
+| Intermediate Algebra (T 91.9) | +2.6 (0.3 to 5.0) | 4% | −5.6 | +10.0 (9.7 to 10.2) | 16% |
+| Precalculus (T 90.5) | −1.1 (−8.6 to 6.4) | −2% | −7.4 | +4.8 (2.9 to 6.7) | 9% |
+
+- **The teacher's advantage is large in every cell and almost none of it transfers.** The teacher solves 87–98% in
+  every level and subject; Llama-3B's untrained accuracy ranges from 23% (Level 5) to 84% (Level 1). Llama-3B gains
+  −2.4 to +2.6 points in every cell (at most 5% of the teacher's advantage); Qwen loses 3–7 points in every cell.
+- **Llama-8B gains in every subject, more on harder problems** (Level 1 +1.0, Level 5 +9.4), transferring 8–27% of
+  the advantage. No cell reaches the 10-point rule: the closest, Intermediate Algebra, is 9.97 (seeds 9.86 / 9.97 /
+  10.08), 16% of the teacher's advantage, with 49% of its trained replies finished.
+- **Budget confound where the advantage is largest:** trained replies finished within 8,192 tokens fall with level
+  (Llama-3B 91% at Level 1, 48% at Level 5; Llama-8B 94% and 53%), so on the hardest problems part of a possible gain
+  is hidden by the budget.
+- **Reading.** The gain is not concentrated anywhere: a 3B student takes almost nothing of the teacher's advantage in
+  any level or subject, and the 8B student's modest gain is spread across all of them. This does not distinguish
+  "broad knowledge does not transfer" from other explanations (capacity, contamination, budget); breadth stays a
+  hypothesis.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

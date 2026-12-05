@@ -1,0 +1,557 @@
+{
+ "note": "MATH test, 8,192 tokens; I0 and U means of seeds 123-125; gap seed-paired with a 95% t interval",
+ "students": {
+  "Llama-3.2-3B-Instruct": {
+   "all": {
+    "n": 5000,
+    "I0": 48.6,
+    "U": 49.5,
+    "teacher": 93.3,
+    "U - I0": 0.9,
+    "95% CI": [
+     -1.7,
+     3.4
+    ],
+    "share of the teacher's advantage": 0.02,
+    "finished I0": 95.1,
+    "finished U": 67.5
+   },
+   "level/Level 1": {
+    "n": 437,
+    "I0": 83.8,
+    "U": 81.3,
+    "teacher": 97.3,
+    "U - I0": -2.4,
+    "95% CI": [
+     -9.6,
+     4.8
+    ],
+    "share of the teacher's advantage": -0.18,
+    "finished I0": 99.5,
+    "finished U": 90.9
+   },
+   "level/Level 2": {
+    "n": 894,
+    "I0": 67.4,
+    "U": 68.6,
+    "teacher": 96.5,
+    "U - I0": 1.2,
+    "95% CI": [
+     0.0,
+     2.4
+    ],
+    "share of the teacher's advantage": 0.04,
+    "finished I0": 98.0,
+    "finished U": 82.1
+   },
+   "level/Level 3": {
+    "n": 1131,
+    "I0": 56.3,
+    "U": 57.1,
+    "teacher": 94.9,
+    "U - I0": 0.9,
+    "95% CI": [
+     -4.6,
+     6.3
+    ],
+    "share of the teacher's advantage": 0.02,
+    "finished I0": 96.8,
+    "finished U": 75.2
+   },
+   "level/Level 4": {
+    "n": 1214,
+    "I0": 42.9,
+    "U": 44.2,
+    "teacher": 93.9,
+    "U - I0": 1.2,
+    "95% CI": [
+     0.4,
+     2.0
+    ],
+    "share of the teacher's advantage": 0.02,
+    "finished I0": 94.4,
+    "finished U": 62.8
+   },
+   "level/Level 5": {
+    "n": 1324,
+    "I0": 22.9,
+    "U": 24.3,
+    "teacher": 87.9,
+    "U - I0": 1.4,
+    "95% CI": [
+     -2.3,
+     5.1
+    ],
+    "share of the teacher's advantage": 0.02,
+    "finished I0": 90.9,
+    "finished U": 47.6
+   },
+   "subject/Algebra": {
+    "n": 1187,
+    "I0": 69.4,
+    "U": 70.7,
+    "teacher": 97.9,
+    "U - I0": 1.3,
+    "95% CI": [
+     -3.5,
+     6.0
+    ],
+    "share of the teacher's advantage": 0.05,
+    "finished I0": 97.4,
+    "finished U": 84.4
+   },
+   "subject/Counting & Probability": {
+    "n": 474,
+    "I0": 40.6,
+    "U": 42.1,
+    "teacher": 91.4,
+    "U - I0": 1.4,
+    "95% CI": [
+     -1.3,
+     4.1
+    ],
+    "share of the teacher's advantage": 0.03,
+    "finished I0": 96.8,
+    "finished U": 69.1
+   },
+   "subject/Geometry": {
+    "n": 479,
+    "I0": 37.2,
+    "U": 38.2,
+    "teacher": 86.8,
+    "U - I0": 1.0,
+    "95% CI": [
+     -4.2,
+     6.2
+    ],
+    "share of the teacher's advantage": 0.02,
+    "finished I0": 97.6,
+    "finished U": 57.8
+   },
+   "subject/Intermediate Algebra": {
+    "n": 903,
+    "I0": 27.1,
+    "U": 29.7,
+    "teacher": 91.9,
+    "U - I0": 2.6,
+    "95% CI": [
+     0.3,
+     5.0
+    ],
+    "share of the teacher's advantage": 0.04,
+    "finished I0": 89.6,
+    "finished U": 43.6
+   },
+   "subject/Number Theory": {
+    "n": 540,
+    "I0": 40.6,
+    "U": 41.4,
+    "teacher": 95.6,
+    "U - I0": 0.7,
+    "95% CI": [
+     -8.5,
+     10.0
+    ],
+    "share of the teacher's advantage": 0.01,
+    "finished I0": 94.7,
+    "finished U": 63.0
+   },
+   "subject/Prealgebra": {
+    "n": 871,
+    "I0": 67.0,
+    "U": 66.5,
+    "teacher": 93.5,
+    "U - I0": -0.5,
+    "95% CI": [
+     -4.3,
+     3.2
+    ],
+    "share of the teacher's advantage": -0.02,
+    "finished I0": 98.8,
+    "finished U": 88.9
+   },
+   "subject/Precalculus": {
+    "n": 546,
+    "I0": 34.4,
+    "U": 33.3,
+    "teacher": 90.5,
+    "U - I0": -1.1,
+    "95% CI": [
+     -8.6,
+     6.4
+    ],
+    "share of the teacher's advantage": -0.02,
+    "finished I0": 90.2,
+    "finished U": 47.7
+   }
+  },
+  "Qwen2.5-3B-Instruct": {
+   "all": {
+    "n": 5000,
+    "I0": 66.3,
+    "U": 60.9,
+    "teacher": 93.3,
+    "U - I0": -5.4,
+    "95% CI": [
+     -7.7,
+     -3.0
+    ],
+    "share of the teacher's advantage": -0.2,
+    "finished I0": 99.2,
+    "finished U": 72.0
+   },
+   "level/Level 1": {
+    "n": 437,
+    "I0": 91.8,
+    "U": 87.0,
+    "teacher": 97.3,
+    "U - I0": -4.7,
+    "95% CI": [
+     -6.5,
+     -3.0
+    ],
+    "share of the teacher's advantage": -0.86,
+    "finished I0": 99.8,
+    "finished U": 93.1
+   },
+   "level/Level 2": {
+    "n": 894,
+    "I0": 84.2,
+    "U": 78.9,
+    "teacher": 96.5,
+    "U - I0": -5.3,
+    "95% CI": [
+     -8.5,
+     -2.1
+    ],
+    "share of the teacher's advantage": -0.43,
+    "finished I0": 99.6,
+    "finished U": 88.1
+   },
+   "level/Level 3": {
+    "n": 1131,
+    "I0": 75.4,
+    "U": 70.1,
+    "teacher": 94.9,
+    "U - I0": -5.3,
+    "95% CI": [
+     -9.7,
+     -0.9
+    ],
+    "share of the teacher's advantage": -0.27,
+    "finished I0": 99.5,
+    "finished U": 81.2
+   },
+   "level/Level 4": {
+    "n": 1214,
+    "I0": 62.9,
+    "U": 58.1,
+    "teacher": 93.9,
+    "U - I0": -4.8,
+    "95% CI": [
+     -5.2,
+     -4.4
+    ],
+    "share of the teacher's advantage": -0.15,
+    "finished I0": 98.8,
+    "finished U": 67.1
+   },
+   "level/Level 5": {
+    "n": 1324,
+    "I0": 41.1,
+    "U": 34.9,
+    "teacher": 87.9,
+    "U - I0": -6.2,
+    "95% CI": [
+     -9.0,
+     -3.5
+    ],
+    "share of the teacher's advantage": -0.13,
+    "finished I0": 98.7,
+    "finished U": 50.7
+   },
+   "subject/Algebra": {
+    "n": 1187,
+    "I0": 85.4,
+    "U": 80.5,
+    "teacher": 97.9,
+    "U - I0": -4.9,
+    "95% CI": [
+     -5.5,
+     -4.2
+    ],
+    "share of the teacher's advantage": -0.39,
+    "finished I0": 99.6,
+    "finished U": 87.5
+   },
+   "subject/Counting & Probability": {
+    "n": 474,
+    "I0": 58.6,
+    "U": 52.2,
+    "teacher": 91.4,
+    "U - I0": -6.5,
+    "95% CI": [
+     -15.6,
+     2.6
+    ],
+    "share of the teacher's advantage": -0.2,
+    "finished I0": 99.4,
+    "finished U": 70.2
+   },
+   "subject/Geometry": {
+    "n": 479,
+    "I0": 53.5,
+    "U": 50.5,
+    "teacher": 86.8,
+    "U - I0": -3.1,
+    "95% CI": [
+     -10.0,
+     3.9
+    ],
+    "share of the teacher's advantage": -0.09,
+    "finished I0": 98.9,
+    "finished U": 63.5
+   },
+   "subject/Intermediate Algebra": {
+    "n": 903,
+    "I0": 48.1,
+    "U": 42.5,
+    "teacher": 91.9,
+    "U - I0": -5.6,
+    "95% CI": [
+     -8.9,
+     -2.4
+    ],
+    "share of the teacher's advantage": -0.13,
+    "finished I0": 98.6,
+    "finished U": 50.6
+   },
+   "subject/Number Theory": {
+    "n": 540,
+    "I0": 64.3,
+    "U": 58.6,
+    "teacher": 95.6,
+    "U - I0": -5.7,
+    "95% CI": [
+     -11.5,
+     0.0
+    ],
+    "share of the teacher's advantage": -0.18,
+    "finished I0": 98.3,
+    "finished U": 69.6
+   },
+   "subject/Prealgebra": {
+    "n": 871,
+    "I0": 80.4,
+    "U": 75.5,
+    "teacher": 93.5,
+    "U - I0": -4.9,
+    "95% CI": [
+     -5.2,
+     -4.7
+    ],
+    "share of the teacher's advantage": -0.38,
+    "finished I0": 99.6,
+    "finished U": 91.7
+   },
+   "subject/Precalculus": {
+    "n": 546,
+    "I0": 52.3,
+    "U": 44.9,
+    "teacher": 90.5,
+    "U - I0": -7.4,
+    "95% CI": [
+     -13.1,
+     -1.7
+    ],
+    "share of the teacher's advantage": -0.19,
+    "finished I0": 99.5,
+    "finished U": 53.5
+   }
+  },
+  "Llama-3.1-8B-Instruct": {
+   "all": {
+    "n": 5000,
+    "I0": 52.2,
+    "U": 59.0,
+    "teacher": 93.3,
+    "U - I0": 6.8,
+    "95% CI": [
+     5.9,
+     7.7
+    ],
+    "share of the teacher's advantage": 0.17,
+    "finished I0": 90.7,
+    "finished U": 72.8
+   },
+   "level/Level 1": {
+    "n": 437,
+    "I0": 85.0,
+    "U": 86.0,
+    "teacher": 97.3,
+    "U - I0": 1.0,
+    "95% CI": [
+     -3.3,
+     5.3
+    ],
+    "share of the teacher's advantage": 0.08,
+    "finished I0": 98.6,
+    "finished U": 94.2
+   },
+   "level/Level 2": {
+    "n": 894,
+    "I0": 73.2,
+    "U": 78.6,
+    "teacher": 96.5,
+    "U - I0": 5.4,
+    "95% CI": [
+     3.2,
+     7.7
+    ],
+    "share of the teacher's advantage": 0.23,
+    "finished I0": 96.4,
+    "finished U": 88.4
+   },
+   "level/Level 3": {
+    "n": 1131,
+    "I0": 61.2,
+    "U": 67.4,
+    "teacher": 94.9,
+    "U - I0": 6.2,
+    "95% CI": [
+     0.5,
+     12.0
+    ],
+    "share of the teacher's advantage": 0.18,
+    "finished I0": 93.6,
+    "finished U": 80.5
+   },
+   "level/Level 4": {
+    "n": 1214,
+    "I0": 46.0,
+    "U": 53.6,
+    "teacher": 93.9,
+    "U - I0": 7.6,
+    "95% CI": [
+     2.5,
+     12.6
+    ],
+    "share of the teacher's advantage": 0.16,
+    "finished I0": 89.6,
+    "finished U": 67.7
+   },
+   "level/Level 5": {
+    "n": 1324,
+    "I0": 25.2,
+    "U": 34.7,
+    "teacher": 87.9,
+    "U - I0": 9.4,
+    "95% CI": [
+     6.5,
+     12.4
+    ],
+    "share of the teacher's advantage": 0.15,
+    "finished I0": 82.9,
+    "finished U": 53.2
+   },
+   "subject/Algebra": {
+    "n": 1187,
+    "I0": 72.5,
+    "U": 79.3,
+    "teacher": 97.9,
+    "U - I0": 6.8,
+    "95% CI": [
+     4.8,
+     8.8
+    ],
+    "share of the teacher's advantage": 0.27,
+    "finished I0": 96.0,
+    "finished U": 87.8
+   },
+   "subject/Counting & Probability": {
+    "n": 474,
+    "I0": 46.2,
+    "U": 53.8,
+    "teacher": 91.4,
+    "U - I0": 7.6,
+    "95% CI": [
+     5.3,
+     9.9
+    ],
+    "share of the teacher's advantage": 0.17,
+    "finished I0": 93.6,
+    "finished U": 76.0
+   },
+   "subject/Geometry": {
+    "n": 479,
+    "I0": 40.4,
+    "U": 47.0,
+    "teacher": 86.8,
+    "U - I0": 6.5,
+    "95% CI": [
+     1.9,
+     11.2
+    ],
+    "share of the teacher's advantage": 0.14,
+    "finished I0": 92.6,
+    "finished U": 65.9
+   },
+   "subject/Intermediate Algebra": {
+    "n": 903,
+    "I0": 29.1,
+    "U": 39.1,
+    "teacher": 91.9,
+    "U - I0": 10.0,
+    "95% CI": [
+     9.7,
+     10.2
+    ],
+    "share of the teacher's advantage": 0.16,
+    "finished I0": 79.6,
+    "finished U": 49.3
+   },
+   "subject/Number Theory": {
+    "n": 540,
+    "I0": 47.0,
+    "U": 54.2,
+    "teacher": 95.6,
+    "U - I0": 7.2,
+    "95% CI": [
+     -0.9,
+     15.3
+    ],
+    "share of the teacher's advantage": 0.15,
+    "finished I0": 91.6,
+    "finished U": 69.9
+   },
+   "subject/Prealgebra": {
+    "n": 871,
+    "I0": 70.6,
+    "U": 74.8,
+    "teacher": 93.5,
+    "U - I0": 4.2,
+    "95% CI": [
+     0.7,
+     7.8
+    ],
+    "share of the teacher's advantage": 0.18,
+    "finished I0": 97.4,
+    "finished U": 92.5
+   },
+   "subject/Precalculus": {
+    "n": 546,
+    "I0": 37.7,
+    "U": 42.6,
+    "teacher": 90.5,
+    "U - I0": 4.8,
+    "95% CI": [
+     2.9,
+     6.7
+    ],
+    "share of the teacher's advantage": 0.09,
+    "finished I0": 82.1,
+    "finished U": 53.5
+   }
+  }
+ }
+}
