@@ -35,6 +35,8 @@ def main() -> int:
     ap.add_argument("--pool", required=True)
     ap.add_argument("--teacher", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--plain", action="store_true", help="m8 §48: a chat model's solutions, kept without a <think> "
+                    "opening (as the knights chat-model set Solo_C)")
     a = ap.parse_args()
     pool = {r["id"]: r for r in map(json.loads, open(a.pool))}
     tries = {t["id"]: t["tries"][0] for t in map(json.loads, open(a.teacher))}
@@ -43,7 +45,7 @@ def main() -> int:
     u, b1 = [], []
     for i, r in pool.items():
         t = tries[i]
-        text = t["text"] if t["text"].lstrip().startswith("<think>") else "<think>\n" + t["text"]
+        text = t["text"] if a.plain or t["text"].lstrip().startswith("<think>") else "<think>\n" + t["text"]
         u.append({"id": i, "quiz": r["question"], "text": text, "correct": t["correct"]})
         if t["parsed"] is not None:
             b1.append({"id": i, "quiz": r["question"], "text": answer_text(t["parsed"], r),

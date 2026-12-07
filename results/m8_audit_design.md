@@ -3610,6 +3610,12 @@ every student. A change to a fixed rule, made by the user after seeing the untra
   Estimated 30–35 GPU-hours (training about 2 hours on MATH and 1 on GSM8K per seed, from the 108 minutes of U on the
   knights puzzles; the untrained MATH run took 6 GPU-hours). **Starts no earlier than Monday 2026-12-07** (GPUs kept
   free for a labmate) and only with the user's go.
+- **Started 2026-12-07 15:57** (go-ahead from the user: "yes, start steps 0 and 1"; the user also freed GPU 2: "you can
+  use all gpus"). Smoke test first (`logs/reasoning/smoke_dg.log`, GPU 2, 3 minutes): 2 training steps on 48 examples
+  and 8 test problems per task, end to end through `reason_dg_score.py`; passed. After 2 steps 5 of 8 MATH replies end
+  in a boxed answer without closing the thinking; the training targets were checked to hold [THINK] … [/THINK], the
+  answer and the end token, so this is the half-trained adapter, to be watched in the full runs (share readable).
+  Launcher on GPUs 2–7 (`logs/reasoning/dg.log`).
 
 ## 47. Why the standard setups show no teacher-specific gain: three checks (2026-12-04; planned with the user, not started)
 
@@ -3653,6 +3659,23 @@ what the teacher's solutions teach the base student?
   following without math explains most of the base student's gain. 20–50%: part of it. < 20%: the base student needs
   math solutions; the generic part is then "solution practice", which any chat model's solutions provide (R_B = U),
   not instruction following in general.
+- **Design changes before any run (2026-12-07).**
+  1. *Prompt:* the Dolly examples are trained through `dg_train_from_traces.py` as they are, inside the setup's prompt
+     (its math system prompt, then the user turn), exactly as U and R_B were trained; only the content differs (a
+     Dolly response instead of a math solution). Replaces "no system prompt", which would have changed the format and
+     the content at once.
+  2. *Settings:* the base student's U recipe from the configs (`configs/setup2/gsm8k_U_s<seed>.yaml`): LoRA rank 128,
+     lr 5e-4, 3 epochs, micro-batch 6 × 4, 2,048 tokens.
+  3. *Same-pipeline reference:* the stored U (59.8%, 15.5%) came from the setup's own runner on 2026-10-31, before the
+     end-token fix (§43). So U is retrained with the same script and settings on the field teacher's stored solutions
+     (`outputs/setup2/<task>_U_s<seed>_*/teacher/train_standard.json`), GSM8K and MATH, seeds 123–125, and the share
+     is read against it (the stored U reported next to it).
+  4. *Data built* (`scripts/dolly_nomath.py`): 1,330 of 15,011 examples dropped as math, 13,681 kept, 5,238 sampled
+     (seed 47; open QA 1,323, classification 792, general QA 771, brainstorming 647, closed QA 596, information
+     extraction 497, summarization 382, creative writing 230); `outputs/setup2_checks/dolly_nomath_5238.json`, with
+     20 kept examples in its summary file.
+- **Code:** check 1 `scripts/dg_fewshot_eval.py`; checks 1–2 launcher `scripts/99_checks.sh`. Compute about 8
+  GPU-hours (9 trainings of 20–30 minutes, 12 scorings at 1,024 tokens, 6 few-shot runs).
 
 **Check 3, where the instruction-tuned students gain on MATH (CPU only, stored files).** Does any part of the
 teacher's 45-point advantage transfer?
@@ -3717,6 +3740,41 @@ student trained on an open model's solutions reads nothing from the teacher, so 
 models' solutions give the base student 0.5–12.9% against the teacher's 48.8%), the abstract, introduction,
 contributions, Section 6, related work (LIMA, LIMO, s1), limitations and conclusion; check 3's table and this
 observation are in the appendix. The mechanism (what the solutions teach the base student) waits for checks 1–2.
+
+## 48. The generic baseline for the instruction-tuned students: open models' solutions on our tasks (2026-12-07; go-ahead from the user: "include #5")
+
+**Why.** Section 2 defines the generic gain as what solutions the attacker writes with its own open model give
+(R − I0); only U − R can be protected. For the base student this is measured (knights ladder, §18: R from 0.5% to
+12.9% against U 48.8%; GSM8K: R = U). For our main students, Llama-3.2-3B-Instruct and Qwen2.5-3B-Instruct, the only
+teacher-free baseline so far is self-training on their own answers (1.5%), which is weak because they almost never
+reach a right answer. A reviewer will ask what an open model's solutions give them. This section measures it.
+
+**Writers** (the attacker's own models, levels C and D of the §18 ladder): C = Qwen2.5-7B-Instruct (chat model),
+D = DeepSeek-R1-Distill-Qwen-7B (an open reasoning model weaker than the 32B teacher). One solution per training
+puzzle, the teacher's prompt and sampling (temperature 0.6, top-p 0.95, seed 123), D at 8,192 tokens like the teacher.
+- *Knights:* the §18 solutions are reused unchanged (`outputs/kk_step2/train_sets/Solo_C.jsonl`, `Solo_D.jsonl`; the
+  same 2,000 training puzzles as U, checked; C right on 79, D on 430, the teacher on 1,435). C wrote at 2,048 tokens.
+- *Cryptarithms:* new, `rg_pilot.py --model C|D` on `data/rg/crypt_train.jsonl` (C at 4,096 tokens, the generator's
+  chat-model budget; D at 8,192), each in two halves of 1,000 on two GPUs; sets by `rg_sets.py` (its U set: every
+  solution as written, right or wrong, cut-off ones kept; C with `--plain`, no `<think>` opening, as Solo_C).
+
+**Students and recipe.** Llama-3.2-3B-Instruct and Qwen2.5-3B-Instruct, trained exactly as their U (`kk_sft.py`, LoRA
+rank 128, lr 5e-4, 3 epochs, effective batch 24; cryptarithms with `--plain-prompt`). **Seeds:** on each task the
+writer whose solutions are right more often on the training puzzles gets seeds 123–125, the other seed 123 only
+(knights: D, 21.5% against 4.0%; cryptarithms: decided by the same rule once generated).
+
+**Scoring** as U: knights on the fresh test set (`kk_eval.py --puzzles data/kk/fresh_test.jsonl`), cryptarithms on the
+1,000 test puzzles (`rg_pilot.py --model B|Q --max-tokens 8192 --adapter`).
+
+**Read-out.** Per task and student: I0, R_C, R_D, U; the generic gain max(R) − I0 and the teacher-specific gain
+U − max(R), seed-paired with a 95% t interval for the 3-seed writer; the generic share (max R − I0)/(U − I0). In the
+paper: Figure 4's "without the teacher" bars become the best teacher-free method (open models' solutions or
+self-training), and Section 3's "Gaps" paragraph states the instruction-tuned students' numbers. **Reading, fixed
+now:** if the generic share is 50% or more for a student on a task, the paper no longer calls that task's gain
+mostly teacher-specific for that student. The program task (to be designed in §49) includes the same writers.
+
+**Launcher** `scripts/100_open_writers.sh`, one GPU per job, any free GPU. Estimated 35–40 GPU-hours (cryptarithm
+generation 4–6, 16 trainings of 0.5–2.5 hours each, 16 scorings).
 
 ## Sources
 

@@ -26,6 +26,9 @@ MODELS = {  # key: (model, reasoning model?, max new tokens), as scripts/kk_pilo
     "T": ("deepseek-ai/DeepSeek-R1-Distill-Qwen-32B", True, 8192),
     "B": ("unsloth/Llama-3.2-3B-Instruct", False, 4096),
     "Q": ("Qwen/Qwen2.5-3B-Instruct", False, 4096),
+    # m8 §48: open-model solution writers (the attacker's own models; levels C and D of the knights ladder, §18)
+    "C": ("Qwen/Qwen2.5-7B-Instruct", False, 4096),
+    "D": ("deepseek-ai/DeepSeek-R1-Distill-Qwen-7B", True, 8192),
 }
 DATE = "13 Nov 2026"   # the Llama student's fixed date line (scripts/kk_sft.py)
 
