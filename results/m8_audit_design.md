@@ -3676,6 +3676,8 @@ what the teacher's solutions teach the base student?
      20 kept examples in its summary file.
 - **Code:** check 1 `scripts/dg_fewshot_eval.py`; checks 1–2 launcher `scripts/99_checks.sh`. Compute about 8
   GPU-hours (9 trainings of 20–30 minutes, 12 scorings at 1,024 tokens, 6 few-shot runs).
+- **Started 2026-12-07 16:05** (go-ahead from the user: "yes, start step 2 too"), `logs/checks.log`, any free GPU; it
+  queues behind §43's reasoning runs (GPUs 2–7, since 15:57) and §48's open writers (since 16:02).
 
 **Check 3, where the instruction-tuned students gain on MATH (CPU only, stored files).** Does any part of the
 teacher's 45-point advantage transfer?
@@ -3774,7 +3776,8 @@ now:** if the generic share is 50% or more for a student on a task, the paper no
 mostly teacher-specific for that student. The program task (to be designed in §49) includes the same writers.
 
 **Launcher** `scripts/100_open_writers.sh`, one GPU per job, any free GPU. Estimated 35–40 GPU-hours (cryptarithm
-generation 4–6, 16 trainings of 0.5–2.5 hours each, 16 scorings).
+generation 4–6, 16 trainings of 0.5–2.5 hours each, 16 scorings). **Started 2026-12-07 16:02** (`logs/open_writers.log`), the
+cryptarithm writers first (GPUs 0–1).
 
 ## Sources
 
