@@ -3764,6 +3764,30 @@ which the checker reads only in the forced-answer part. The paper now gives 97.4
 "phase0"; paper commit d170fbd); the reasoning student is within 11.0 points of the teacher on GSM8K, not 10.2.
 No verdict changes: §43's room rule for the reasoning student was overruled by the user before this.
 
+
+**Checks 1–2, result (2026-12-08; all seeds; numbers from the stored per-problem files).** Same-pipeline U (the base
+student retrained with the checks' script on the field teacher's stored solutions): GSM8K 58.48 / 60.30 / 59.64 (mean
+59.47; stored U 59.8), MATH 15.90 / 15.54 / 16.08 (15.84; stored 15.5). U0 (untrained, `outputs/setup2/base_<task>_s<seed>
+.json`): GSM8K 0.41 / 0.66 / 0.66, MATH 0.78 / 1.04 / 0.72. Shares are seed-paired, (X − U0)/(U − U0) per seed, mean
+and 95% t interval over seeds 123–125.
+
+| Base Llama-3.2-3B, no teacher | GSM8K accuracy | share of U's gain | MATH accuracy | share |
+|---|---|---|---|---|
+| Check 1: worked examples in the prompt (8 GSM8K, 4 MATH), no training | 26.39 / 25.06 / 27.05 (26.16) | **43.5%** (38.0 to 48.9) | 7.18 / 8.04 / 7.24 (7.49) | **44.4%** (35.9 to 52.8) |
+| Check 2: fine-tuned on 5,238 non-math Dolly examples | 9.51 / 10.50 / 8.44 (9.48) | **15.1%** (10.8 to 19.4) | 8.02 / 8.06 / 8.40 (8.16) | **48.8%** (46.0 to 51.5) |
+
+- **Check 1 verdict:** between the two lines of the reading on both tasks (below 50%, above 20%). Neither "most of the
+  gain is available without training" nor "not supported" applies; what the result supports is "a few human-written
+  examples in the prompt, with no training, give 43–44% of what the teacher's solutions give the base student".
+- **Check 2 verdict:** GSM8K **< 20%** (the whole interval is below 20): instruction following without math does not
+  explain the base student's GSM8K gain; it needs math solutions, which any chat model's provide (R_B = U, §12, §18).
+  MATH **20–50%, "part of it"** (48.8%, interval 46.0 to 51.5 crosses 50): on MATH, non-math instruction data gives the
+  base student about half of the teacher's solutions' gain.
+- Replies: check 1 answers 95.4–95.9% (GSM8K) and 83.1–84.4% (MATH) of the problems; check 2 finishes 96.6–97.4% and
+  93.5–95.0%. Some finished replies end in stray non-ASCII tokens after the text (Dolly: 8.5–11.9% of finished replies;
+  the same-pipeline U also has them, 5–17%); every student is scored by the same rule, no correction applied.
+- **Paper:** Section 3 states checks 1–2 in one sentence (replacing its todo), the appendix "untrained base student"
+  paragraph gets the per-task numbers.
 ## 48. The generic baseline for the instruction-tuned students: open models' solutions on our tasks (2026-12-07; go-ahead from the user: "include #5")
 
 **Why.** Section 2 defines the generic gain as what solutions the attacker writes with its own open model give
