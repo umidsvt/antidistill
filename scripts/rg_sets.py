@@ -24,6 +24,8 @@ from rg_common import correct  # noqa: E402
 
 
 def answer_text(parsed, row) -> str:
+    if row["task"] == "prog":   # m8 §49: the printed output in the prompt's format, as Python prints a tuple
+        return "OUTPUT: " + parsed.replace(",", ", ")
     if row["task"] == "crypt":
         return ",".join(f"{k}={parsed[k]}" for k in sorted(parsed))
     return "\n".join(f"House {h + 1}: " + ", ".join(f"{c}={v}" for c, v in zip(row["categories"], parsed[h]))

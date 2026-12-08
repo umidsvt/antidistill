@@ -42,7 +42,7 @@ def split_teacher(text: str) -> tuple[str | None, str, bool]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", choices=["kk", "crypt", "gsm8k", "math"], required=True)
+    ap.add_argument("--task", choices=["kk", "crypt", "prog", "gsm8k", "math"], required=True)
     ap.add_argument("--train-set", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, required=True)

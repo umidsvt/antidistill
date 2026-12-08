@@ -3866,7 +3866,7 @@ cryptarithm writers first (GPUs 0–1).
   attacker) = 18.2 (Llama) and 16.9 points (Qwen), 43% and 32% of the gaps; knights 29% and 33% generic.
 
 
-## 49. Third task: program-output prediction, full build (designed 2026-12-08, before any run; the user: "write up the program task, E2 and cheap E1"; not started)
+## 49. Third task: program-output prediction, full build (designed 2026-12-08, before any run; the user: "write up the program task, E2 and cheap E1"; go-ahead: "yes, write the code and start all three")
 
 **Why.** Two tasks with a gap are thin evidence (reviewer W5). §46 chose program-output prediction at level P3 (the
 user's choice): in the pilot (100 programs) the teacher solves 88% (2,411 tokens on average), Llama 6%, Qwen 8%, the
@@ -3917,7 +3917,33 @@ queue of `scripts/100_open_writers.sh`: any free GPU, one GPU per job, TP 2 for 
 **Compute, estimated:** teacher about 7 GPU-hours; writers 4; instruction-tuned students (I0, U, B1, writers) about
 30; attackers about 37; reasoning student about 41. **About 120 GPU-hours**, 1–2 days on the free GPUs.
 
-## 50. E2: the base student trained on mismatched solutions (designed 2026-12-08, before any run; not started)
+**Implementation (2026-12-08, before the start).** Code: `rg_sets.py` (B1 text `OUTPUT: (x, y)`), `scripts/prog_views.py`
+(renaming: every one-letter variable of f renamed consistently to another letter, never `f`; each renamed program is
+executed and must print the original output; `--mode copies` for B1r, `--mode versions` for votes:
+`data/prog/p3_{val,test}_v5.jsonl`, version 0 unchanged, all 3,000 renamed versions checked), `scripts/rg_vote.py`
+(majority over the first T versions; unreadable versions do not vote; ties to the earliest version), `kk_grpo.py`
+(for programs the reward compares with the teacher's answer: a program's reference is its `answer` field, which the
+teacher's answer now replaces too; without this fix B5 would have been rewarded by the reference answers),
+`--task prog` in `reason_sft.py` and `reason_star_set.py` (`--teacher`), the training programs in 4 parts of 500 for
+the reasoning student's tries, and the launcher `scripts/101_prog_build.sh`. Two details fixed now:
+- **The best attacker is chosen on the 500 validation programs** (B1, B5, B1r, B5r, seed 123; ties: the earlier in
+  that list), not on the test programs, so the test numbers are not selected on; T for the votes is chosen on the same
+  validation programs.
+- **The attackers run without waiting for the 3-seed gap check**; §24's rule is applied in the analysis, and a
+  student without a gap has its attacker results reported but not used.
+
+**Smoke test (2026-12-08 09:01–09:11, GPU 7, the 100 pilot P3 programs with the teacher's pilot tries;
+`logs/prog/smoke.log`, `outputs/rg/prog_smoke/`):** SFT on U and on renamed copies, scoring with an adapter, RL from
+the copies, scoring renamed versions and voting, the reasoning student's SFT and scoring with `--task prog`, and both
+self-training sets ran end to end (2-step adapters, so the outputs themselves mean nothing). The RL step first failed:
+the cryptarithm hidden-letter reward, computed with weight 0, has no letters on programs; it now returns 0 there
+(`kk_grpo.py`). Checked on a program the teacher gets wrong: the RL reward is 1 for the teacher's answer and 0 for
+the reference answer.
+
+**Started 2026-12-08 09:12** (go-ahead from the user: "yes, write the code and start all three";
+`scripts/101_prog_build.sh`, `logs/prog_build.log`, any free GPU; the teacher's two pairs on GPUs 4–7).
+
+## 50. E2: the base student trained on mismatched solutions (designed 2026-12-08, before any run; go-ahead from the user: "yes, write the code and start all three")
 
 **Why.** §47's checks show that a few worked examples in the prompt give 43–44% of the base student's gain and
 non-math instruction data 15% (GSM8K) and 49% (MATH). Whether the rest needs solutions *to these problems*, or any
@@ -3939,7 +3965,7 @@ give the base student is the form of a solution, which solutions to other proble
 < 20%: the solutions' content for these problems matters; the generic gain is then solution practice on the same
 problems, which any chat model's solutions supply (R_B = U).
 
-## 51. Cheap E1: an open model's solutions filtered by the teacher's answers, for the instruction-tuned students (designed 2026-12-08, before any run; not started)
+## 51. Cheap E1: an open model's solutions filtered by the teacher's answers, for the instruction-tuned students (designed 2026-12-08, before any run; go-ahead from the user: "yes, write the code and start all three")
 
 **Why.** §48 measured the open model alone (R_D) and §37/§45 the teacher's answers alone (F̂). An attacker owns
 both: the open model's solutions whose answer agrees with the teacher's (F_D, §9.3 table) were never trained for the
@@ -3966,6 +3992,14 @@ student, with F_D named as the strongest attacker; otherwise the paper reports F
 
 **Note on rule 3 (never drop problems).** F_D trains only on puzzles with a solution that agrees with the teacher;
 the others are reported, as §9.3 defined F_D for the base student. The same definition is used here.
+
+**§50–§51 started 2026-12-08 09:02** (`scripts/102_e2_e1.sh`, `logs/e2_e1.log`, GPUs 0–3 at first so that the
+program build's teacher gets two pairs). Sets built before the start (CPU): `scripts/mismatch_traces.py` →
+`outputs/setup2_checks/mismatch_<task>_s<seed>.json` (5,238 GSM8K and 5,000 MATH rows each; no row keeps its own
+solution; the permutation is the same for every seed); `scripts/rg_fd_set.py` → `outputs/rg/crypt/train_sets_WD/
+F_D1.jsonl`: 635 kept (all right by the reference); not trained: 490 without a readable teacher answer, 846 with an
+unreadable writer answer, 29 where the writer disagrees with the teacher. §51's seed rule runs in the launcher
+(`rule51`, against R_D's 3-seed means and F̂: knights 36.0 / 28.6, cryptarithms 0.4 / 0.3).
 
 ## Sources
 

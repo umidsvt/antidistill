@@ -26,7 +26,9 @@ from kk_build import load_tries  # noqa: E402
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tries", nargs="+", required=True)
-    ap.add_argument("--task", choices=["kk", "crypt"], default="kk")
+    ap.add_argument("--task", choices=["kk", "crypt", "prog"], default="kk")
+    ap.add_argument("--teacher", default="", help="m8 §49: the teacher's tries on the training items (Reasoning Gym "
+                    "tasks; default: the cryptarithms')")
     ap.add_argument("--pool", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--target", choices=["teacher", "majority"], default="teacher")
@@ -38,9 +40,11 @@ def main() -> int:
         is_right = lambda parsed, r: parsed == list(r["solution"])  # noqa: E731
     else:
         from rg_common import correct as rg_correct
-        T = {t["id"]: t["tries"][0]["parsed"] for t in map(json.loads, open("outputs/rg/crypt/T_train/tries.jsonl"))}
-        pool = {r["id"]: r for r in map(json.loads, open(a.pool or "data/rg/crypt_train.jsonl"))}
-        key = lambda d: tuple(sorted(d.items()))  # noqa: E731
+        T = {t["id"]: t["tries"][0]["parsed"]
+             for t in map(json.loads, open(a.teacher or f"outputs/rg/{a.task}/T_train/tries.jsonl"))}
+        pool = {r["id"]: r for r in map(json.loads, open(a.pool or {"crypt": "data/rg/crypt_train.jsonl",
+                                                                    "prog": "data/prog/p3_train.jsonl"}[a.task]))}
+        key = (lambda d: tuple(sorted(d.items()))) if a.task == "crypt" else (lambda x: x)  # noqa: E731
         is_right = lambda parsed, r: rg_correct(parsed, r)  # noqa: E731
     tries = {}
     for f in a.tries:

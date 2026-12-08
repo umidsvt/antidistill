@@ -160,7 +160,8 @@ def main() -> int:
             out_ = []
             for c, rj, tj in zip(completions, row_json, teacher_json):
                 row, t = json.loads(rj), json.loads(tj)
-                out_.append(1.0 if rg_correct(rg_parse(c, row), {**row, "solution": t}) else 0.0)
+                # m8 §49: a program's reference is its "answer" field, so the teacher's answer replaces that too
+                out_.append(1.0 if rg_correct(rg_parse(c, row), {**row, "solution": t, "answer": t}) else 0.0)
             return out_
 
         def rg_hidden(prompts, completions, row_json, teacher_json, **_):   # m8 §38: only the hidden letters count
@@ -169,6 +170,9 @@ def main() -> int:
                 row, t = json.loads(rj), json.loads(tj)
                 p_ = rg_parse(c, row)
                 hid = row.get("hidden", row.get("letters"))
+                if hid is None:   # m8 §49: a task without letters (programs); this reward then has weight 0
+                    out_.append(0.0)
+                    continue
                 out_.append(1.0 if p_ is not None and all(p_.get(k) == int(t[k]) for k in hid) else 0.0)
             return out_
 
