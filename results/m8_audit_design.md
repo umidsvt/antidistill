@@ -3865,6 +3865,108 @@ cryptarithm writers first (GPUs 0–1).
   introduction state cryptarithms as almost all protectable; by this result the protectable part is U − max(R_D,
   attacker) = 18.2 (Llama) and 16.9 points (Qwen), 43% and 32% of the gaps; knights 29% and 33% generic.
 
+
+## 49. Third task: program-output prediction, full build (designed 2026-12-08, before any run; the user: "write up the program task, E2 and cheap E1"; not started)
+
+**Why.** Two tasks with a gap are thin evidence (reviewer W5). §46 chose program-output prediction at level P3 (the
+user's choice): in the pilot (100 programs) the teacher solves 88% (2,411 tokens on average), Llama 6%, Qwen 8%, the
+reasoning student 69% at 16,384 tokens (64% at 8,192). The data exist (`scripts/prog_make.py`, §46): 2,000 training,
+1,000 test and 500 validation programs (`data/prog/p3_{train,test,val}.jsonl`). The build mirrors the cryptarithms
+(§36–37, §42, §44, §48) so the three tasks are measured the same way. Answer: the last `OUTPUT: ...` line, spaces
+ignored, exact match (`rg_common.parse_prog`).
+
+**Runs** (one try per item, temperature 0.6, unless stated):
+1. **Teacher** (R1-Distill-Qwen-32B, 8,192 tokens, TP 2): one try on each training and test program
+   (`rg_pilot.py --model T`). Sets (`rg_sets.py`): **U** = every training program with the teacher's try, right or
+   wrong; **B1** = the teacher's readable answers alone (`OUTPUT: <answer>`).
+2. **Instruction-tuned students** (Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct; seeds 123–125; `kk_sft.py
+   --plain-prompt`, LoRA rank 128, lr 5e-4, 3 epochs, effective batch 24, as the cryptarithms): I0, U, B1, scored on
+   the 1,000 test programs at 8,192 tokens (`rg_pilot.py --model B|Q`).
+3. **No-teacher baseline (§48's writers):** Qwen2.5-7B-Instruct (C, 4,096 tokens, `--plain` set) and
+   R1-Distill-Qwen-7B (D, 8,192) write one solution per training program; the writer right on more training programs
+   gets seeds 123–125 for both students, the other seed 123.
+4. **Answers-only attackers** (both students), as §37 plus votes:
+   - B5: GRPO from B1 with the exact-agreement reward against the teacher's answers (`kk_grpo.py --rg-teacher`, the
+     knights B5 settings);
+   - B1r → B5r: B1 plus 3 **renamed copies** per program (every variable, and each loop variable, renamed
+     consistently to an unused name; the printed output is unchanged, so the teacher's answer stays valid; the
+     counterpart of the knights renamed people and the cryptarithm relabeled letters), then B5's RL from it;
+   - seed 123 first; the best of B5, B1r, B5r on seed 123 gets seeds 124–125;
+   - **votes**: the majority printed output over T renamed versions of each test program, T ∈ {1, 3, 5} chosen on
+     the 500 validation programs with the best attacker, seed 123 (ties: smaller T), then applied on the test
+     programs for seeds 123–125. The strongest of these is the task's answers-only attacker F̂.
+5. **Reasoning student** (Ministral-3-3B-Reasoning, 16,384 tokens, read also at 4,096 and 8,192): I0 and U (its
+   puzzle/cryptarithm recipe: lr 5e-4, cut-off solutions kept), seeds 123–125; then, as §44, 4 tries per training
+   program (seed 123), **SelfMaj-p** (first try reaching its own majority output, no teacher) and **STaR-p** (first
+   try reaching the teacher's output; programs with a readable teacher answer), seeds 123–125.
+
+**Rules, fixed now.**
+- **Gap** (§24): U − I0 ≥ 10 points with a 95% interval above zero, per student. A student without a gap is reported
+  as such and gets no attackers (the reasoning student's self-training runs regardless, as on cryptarithms, §44).
+- **Generic share** (§48's reading): if (best writer − I0)/(U − I0) ≥ 50% for a student, the paper does not call the
+  task's gain mostly teacher-specific for that student.
+- **What is left to protect:** U − max(R, F̂), with R the best writer; reported with seed-paired intervals.
+- **Paper:** with a gap for both instruction-tuned students, programs become the third task in Section 3 (Figure 3,
+  "Gaps"), Table 1, Figure 4, Section 6 and Figure 1; without, an appendix entry as a checked task.
+
+**Code needed (CPU, before any run):** `rg_sets.py` (B1 text for programs), a renaming script for programs (copies
+and voting versions, checked by executing each renamed program: same output), a voting scorer for Reasoning Gym
+tasks, `--task prog` in `reason_sft.py` and `reason_star_set.py`, and a launcher (`scripts/101_prog_build.sh`, the
+queue of `scripts/100_open_writers.sh`: any free GPU, one GPU per job, TP 2 for the teacher within one group).
+
+**Compute, estimated:** teacher about 7 GPU-hours; writers 4; instruction-tuned students (I0, U, B1, writers) about
+30; attackers about 37; reasoning student about 41. **About 120 GPU-hours**, 1–2 days on the free GPUs.
+
+## 50. E2: the base student trained on mismatched solutions (designed 2026-12-08, before any run; not started)
+
+**Why.** §47's checks show that a few worked examples in the prompt give 43–44% of the base student's gain and
+non-math instruction data 15% (GSM8K) and 49% (MATH). Whether the rest needs solutions *to these problems*, or any
+math solution in the expected form, is not measured. If solutions to other problems train the student about as well,
+the standard setup's gain is the form of a solution, not its content.
+
+**Run.** Base Llama-3.2-3B; the field teacher's stored training solutions of each seed
+(`outputs/setup2/<task>_U_s<seed>_*/teacher/train_standard.json`, 5,238 GSM8K and 5,000 MATH problems); each
+problem's prompt is paired with **another problem's solution and final-answer line** (trace and
+`af_final_answer_only` from π(i), π a random derangement of the training problems, seed 50, the same for every
+seed; new script `scripts/mismatch_traces.py`). Training and scoring exactly as §47's same-pipeline U
+(`dg_train_from_traces.py`, the `<task>_U_s<seed>.yaml` configs, LoRA rank 128, lr 5e-4, 3 epochs, micro-batch 6 × 4,
+2,048 tokens; the setup's scoring at 1,024 tokens on GSM8K-Platinum 1,209 and the 5,000 MATH test problems). Seeds
+123–125, both tasks: 6 trainings, 6 scorings, **about 6 GPU-hours**.
+
+**Read-out.** Accuracy, the share answered and finished, and the seed-paired share (M − U0)/(U − U0) against §47's
+same-pipeline U (59.47 GSM8K, 15.84 MATH). **Reading, fixed now:** share ≥ 50%: most of what the teacher's solutions
+give the base student is the form of a solution, which solutions to other problems give as well. 20–50%: part of it.
+< 20%: the solutions' content for these problems matters; the generic gain is then solution practice on the same
+problems, which any chat model's solutions supply (R_B = U).
+
+## 51. Cheap E1: an open model's solutions filtered by the teacher's answers, for the instruction-tuned students (designed 2026-12-08, before any run; not started)
+
+**Why.** §48 measured the open model alone (R_D) and §37/§45 the teacher's answers alone (F̂). An attacker owns
+both: the open model's solutions whose answer agrees with the teacher's (F_D, §9.3 table) were never trained for the
+instruction-tuned students. The cheap version uses only solutions that already exist (no new generation).
+
+**Sets.**
+- **Knights:** the existing `outputs/kk_step2/train_sets/F_D.jsonl` (built 2026-11-14 for the base student by §9.3's
+  definition): D's first of 4 tries reaching the teacher's answer, else the hint round; 1,304 examples (898 first
+  round, 406 hint round; 1,189 right by the reference); 408 puzzles unsolved and 288 without a readable teacher
+  answer are reported, not trained on.
+- **Cryptarithms (one try):** D's single try per training puzzle (`outputs/rg/crypt/WD_train_{a,b}/tries.jsonl`, the
+  tries behind R_D) kept where its mapping equals the teacher's (`T_train/tries.jsonl`): **635** puzzles (all 635 right
+  by the reference). The other 1,365 (490 without a readable teacher answer, 875 where D disagrees or has no readable
+  mapping) are reported, not trained on, as in F_D. Built by a small new script (`scripts/rg_fd_set.py`).
+
+**Runs.** Both instruction-tuned students, both tasks, seed 123: `kk_sft.py` (knights as §48's writer students,
+scored on the fresh test set; cryptarithms `--plain-prompt`, scored on the 1,000 test puzzles at 8,192 tokens):
+4 trainings and 4 scorings, **about 10–12 GPU-hours**.
+
+**Rule, fixed now.** For each task and student, if F_D on seed 123 exceeds max(R_D, F̂) by 5 points or more, F_D gets
+seeds 124–125 (and, on cryptarithms, the full version with 4 tries and a hint round becomes a candidate for a later
+go-ahead). With 3 seeds and a seed-paired interval above zero, the paper's bound becomes U − F_D for that task and
+student, with F_D named as the strongest attacker; otherwise the paper reports F_D in the appendix as a check.
+
+**Note on rule 3 (never drop problems).** F_D trains only on puzzles with a solution that agrees with the teacher;
+the others are reported, as §9.3 defined F_D for the base student. The same definition is used here.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
