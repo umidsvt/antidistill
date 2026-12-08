@@ -3799,6 +3799,19 @@ mostly teacher-specific for that student. The program task (to be designed in §
 **Launcher** `scripts/100_open_writers.sh`, one GPU per job, any free GPU. Estimated 35–40 GPU-hours (cryptarithm
 generation 4–6, 16 trainings of 0.5–2.5 hours each, 16 scorings). **Started 2026-12-07 16:02** (`logs/open_writers.log`), the
 cryptarithm writers first (GPUs 0–1).
+- **Interim results (2026-12-07 19:29–21:12; `scripts/open_writers_table.py` → `results/open_writers_table.json`, from
+  the stored summaries).** Knights, fresh test set: writer D gives Llama 17.0% (seed 125) and Qwen 21.7 / 21.5% (seeds
+  125 / 124); writer C gives Llama 3.8% and Qwen 5.3% (seed 123). Generic share of the best writer (D): Llama 31% of
+  0.6 → 54.1, Qwen 33% of 1.53 → 62.97, below the 50% of the reading, so the puzzles' gain stays mostly
+  teacher-specific for both students. D's students finish 47–61% of their replies (5,600–6,000 tokens), C's 99%
+  (about 1,120 tokens). Cryptarithms: writer C right on 1 of 2,000 training puzzles; D's generation and all
+  cryptarithm students pending.
+- **Paper (2026-12-07; the user: "yes, go ahead with both Figure 4 and Figure 1(b)").** Figure 4 now splits each gap
+  into the share reached with no teacher (hatched; the base student's 3B chat model, D for Llama/Qwen, the reasoning
+  student's own majority answers), what the strongest answers-only attacker adds, and the rest; a first row shows the
+  standard setup (base student, 100% generic). Figure 1(b) becomes "What can a defense protect?" with the standard
+  setup, knights and cryptarithms for Llama. Section 3 ("Gaps") and the introduction give the numbers above. Marked
+  provisional in the paper until D's remaining seeds and the cryptarithm writers are in (paper commit c2a8694).
 
 ## Sources
 
