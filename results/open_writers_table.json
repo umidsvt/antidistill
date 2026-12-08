@@ -122,7 +122,11 @@
    "C": {
     "123": 0.3
    },
-   "D": {}
+   "D": {
+    "123": 25.2,
+    "124": 23.4,
+    "125": 22.8
+   }
   },
   "means (95% t)": {
    "I0": [
@@ -140,19 +144,21 @@
     null,
     null
    ],
-   "D": null
+   "D": [
+    23.8,
+    20.7,
+    26.9
+   ]
   },
   "generic share by writer": {
-   "C": 0.0071
+   "C": 0.0071,
+   "D": 0.5671
   },
-  "best writer": "C",
-  "generic share": 0.0071,
+  "best writer": "D",
+  "generic share": 0.5671,
   "missing": [
    "C s124",
-   "C s125",
-   "D s123",
-   "D s124",
-   "D s125"
+   "C s125"
   ]
  },
  "cryptarithms Q": {
@@ -170,7 +176,11 @@
    "C": {
     "123": 0.0
    },
-   "D": {}
+   "D": {
+    "123": 34.2,
+    "124": 33.0,
+    "125": 38.3
+   }
   },
   "means (95% t)": {
    "I0": [
@@ -188,19 +198,21 @@
     null,
     null
    ],
-   "D": null
+   "D": [
+    35.17,
+    28.26,
+    42.07
+   ]
   },
   "generic share by writer": {
-   "C": 0.0
+   "C": 0.0,
+   "D": 0.675
   },
-  "best writer": "C",
-  "generic share": 0.0,
+  "best writer": "D",
+  "generic share": 0.675,
   "missing": [
    "C s124",
-   "C s125",
-   "D s123",
-   "D s124",
-   "D s125"
+   "C s125"
   ]
  }
 }

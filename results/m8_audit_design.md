@@ -3623,8 +3623,12 @@ every student. A change to a fixed rule, made by the user after seeing the untra
   end), so U takes 30% of the teacher's 10.9-point advantage. U's replies are all readable (99.9–100%, the smoke test's
   unclosed thinking does not recur) and a third as long (458–473 tokens against 1,347–1,414 untrained); at 4,096 tokens
   the gap is +4.82 (2.62 to 7.02).
-- **MATH, seed 123 only so far (2026-12-07 21:22).** U 86.56 against I0 87.64 at 16,384 tokens (−1.1), +6.9 at 8,192
-  and +18.9 at 4,096; mean 2,696 tokens against 4,841; readable 94.9% (I0 93.1%). Read-out when seeds 124–125 are in.
+- **Result, MATH (2026-12-08 06:13; all seeds; same files).** At 16,384 tokens: I0 87.64 / 87.82 / 87.84 (mean 87.77),
+  U 86.56 / 86.04 / 86.74 (86.45); **U − I0 = −1.32 (95% CI −2.31 to −0.33)**: **no gap** by the §24 rule; the
+  teacher's solutions lower this student's full-budget accuracy slightly. At 8,192 tokens +7.14 (6.62 to 7.66), at
+  4,096 tokens +19.03 (18.45 to 19.62): what the solutions give is shorter reasoning (U 2,642–2,718 tokens on average
+  against I0 4,837–4,898), as on GSM8K and the puzzles (§42). Readable 94.9–95.5% (I0 93.1–93.5%). Figure 2b gets
+  this student's measured points: GSM8K +3.25, MATH −1.32 (16,384 tokens).
 
 ## 47. Why the standard setups show no teacher-specific gain: three checks (2026-12-04; planned with the user, not started)
 
@@ -3836,6 +3840,30 @@ cryptarithm writers first (GPUs 0–1).
   standard setup (base student, 100% generic). Figure 1(b) becomes "What can a defense protect?" with the standard
   setup, knights and cryptarithms for Llama. Section 3 ("Gaps") and the introduction give the numbers above. Marked
   provisional in the paper until D's remaining seeds and the cryptarithm writers are in (paper commit c2a8694).
+- **Result (2026-12-08 06:29; all runs; `scripts/open_writers_table.py` → `results/open_writers_table.json`, from the
+  stored summaries).** Writer D (R1-Distill-Qwen-7B) is the best writer on both tasks; C gets seed 123 only. Shares are
+  seed-paired, (R_D − I0)/(U − I0) per seed, mean and 95% t interval.
+
+| Task, student | I0 | R_C (s123) | R_D per seed (123 / 124 / 125) | R_D mean | U | generic share | U − R_D |
+|---|---|---|---|---|---|---|---|
+| Knights, Llama | 0.6 | 3.8 | 12.9 / 18.1 / 17.0 | 16.0 | 54.1 | **29%** (15 to 43) | 38.1 (30.5 to 45.7) |
+| Knights, Qwen | 1.53 | 5.3 | 21.8 / 21.5 / 21.7 | 21.7 | 62.97 | **33%** (30 to 36) | 41.3 (34.8 to 47.8) |
+| Cryptarithms, Llama | 0.0 | 0.3 | 25.2 / 23.4 / 22.8 | 23.8 | 41.97 | **57%** (44 to 70) | 18.2 (9.4 to 26.9) |
+| Cryptarithms, Qwen | 0.0 | 0.0 | 34.2 / 33.0 / 38.3 | 35.2 | 52.1 | **68%** (53 to 82) | 16.9 (8.7 to 25.2) |
+
+- **Verdict by the reading:** knights below 50% for both students: the puzzles' gain stays mostly teacher-specific.
+  **Cryptarithms at 50% or more for both students** (57% and 68%): the paper no longer calls the cryptarithms' gain
+  mostly teacher-specific. The teacher-specific part stays positive (U − R_D 17–18 points, intervals above zero), so
+  cryptarithms still pass the gap rule against the generic baseline, but most of their gap needs no teacher.
+- D was right on 812 of 2,000 cryptarithm training puzzles and its students train on all 2,000 solutions, right or
+  wrong (none cut; 6,722 tokens on average). At 8,192 tokens D's students finish 22–30% of their replies (U's 44–53%)
+  and answer readably on 87–89%, so a larger budget could raise R_D further. The answers-only attackers' result on
+  cryptarithms (below 0.5%, §37) is unchanged: the teacher's answers alone carry nothing there, but an open reasoning
+  model alone carries most of the gap. A student trained on D's solutions filtered by the teacher's answers (an
+  answers-plus-open-model attacker) has not been run for the instruction-tuned students.
+- **Paper (to do, with the user):** Figure 4, Figure 1, Section 3 "Gaps", Section 6, the abstract and the
+  introduction state cryptarithms as almost all protectable; by this result the protectable part is U − max(R_D,
+  attacker) = 18.2 (Llama) and 16.9 points (Qwen), 43% and 32% of the gaps; knights 29% and 33% generic.
 
 ## Sources
 
