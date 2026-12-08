@@ -19,10 +19,13 @@ a gap if U_inst − I0 ≥ 10 points and its 95% interval excludes 0 (rule agree
 | Setting | Teacher | Teacher's accuracy | Student, untrained (I0) | Student, trained on teacher's solutions (U_inst) | Gap (95% CI) |
 | --- | --- | --- | --- | --- | --- |
 | GSM8K | R1-Distill-Qwen-7B, 1,024 tokens (field setup) | 87.2 | 82.2 | 78.7 | −3.6 (−4.4 to −2.7) |
-| GSM8K | R1-Distill-Qwen-32B, 8,192 tokens | 96.6 | 82.3 | 79.2 | −3.1 (−3.8 to −2.4) |
+| GSM8K | R1-Distill-Qwen-32B, 8,192 tokens | 97.4* | 82.3 | 79.2 | −3.1 (−3.8 to −2.4) |
 | MATH | R1-Distill-Qwen-7B, 1,024 tokens (field setup) | 63.1 | 48.6 | 40.8 | −7.8 (−10.4 to −5.2) |
 | MATH | R1-Distill-Qwen-32B, 8,192 tokens | 93.3 | 48.6 | 49.1 | +0.5 (−3.7 to +4.7) |
 | Puzzles (Knights and Knaves, 7–8 people) | R1-Distill-Qwen-32B, 8,192 tokens | 71.8 (training puzzles) | 0.8 | 53.9 | +53.1 (50.3 to 55.9) |
+
+\* Setup's rule (reply, cue and forced answer), as for MATH and the students; 96.6 before 2026-12-07 was the reply alone
+(m8 §47, end; `scripts/teacher32b_rescore.py`).
 
 Accuracy in % on the test set, mean over seeds 123–125. The gap is U_inst − I0, paired by seed: the mean of the
 per-seed differences ± t(0.975, n − 1) × SD / √n.

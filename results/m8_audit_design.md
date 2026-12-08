@@ -3705,7 +3705,8 @@ with the user's go.
 per-problem files; go-ahead from the user).** MATH test, 8,192 tokens, recipe L2, seeds 123–125. Deviation found on
 the way: the teacher's stored `correct` field is the stale one (§24 scorer fix: 88.0%); the script rescores the
 teacher's replies with the setup's rule (reply, cue and forced answer), which gives 93.3%, the paper's figure. (The
-same reconstruction gives 97.35% on GSM8K against the 96.6% in §24 and the paper; to be checked.)
+same reconstruction gives 97.35% on GSM8K against the 96.6% in §24 and the paper; resolved at the end of
+§47.)
 
 | | Llama-3.2-3B: U − I0 | share of T − I0 | Qwen2.5-3B: U − I0 | Llama-3.1-8B: U − I0 | share of T − I0 |
 | --- | --- | --- | --- | --- | --- |
@@ -3742,6 +3743,17 @@ student trained on an open model's solutions reads nothing from the teacher, so 
 models' solutions give the base student 0.5–12.9% against the teacher's 48.8%), the abstract, introduction,
 contributions, Section 6, related work (LIMA, LIMO, s1), limitations and conclusion; check 3's table and this
 observation are in the appendix. The mechanism (what the solutions teach the base student) waits for checks 1–2.
+
+**The 32B teacher's GSM8K accuracy, resolved (2026-12-07; the user: "say whatever is supported by experiment
+results").** `scripts/teacher32b_rescore.py` rescores the stored test replies (`outputs/phase0/teacher32b_<task>/
+test.json`) three ways. GSM8K (1,209): the setup's rule (reply, cue and forced answer joined as `dg_score_vllm.py`
+joins them for every student) 1,177 right, 97.35%; the reply alone (`raw_correct`) 1,168, 96.61%; the stale stored
+field 1,167, 96.53%. MATH (5,000): 4,665 (93.30%), 4,619 (92.38%), 4,400 (88.00%). The 96.6% in §24, the paper and
+§43's rule was therefore the reply alone, while MATH's 93.3% (and every student) used the setup's rule. The 9 problems
+only the setup's rule accepts are all right: the reply boxes the answer with a unit (`\boxed{260\ sheep}`, gold 260),
+which the checker reads only in the forced-answer part. The paper now gives 97.4% (Section 3, Figure 2b, Table
+"phase0"; paper commit d170fbd); the reasoning student is within 11.0 points of the teacher on GSM8K, not 10.2.
+No verdict changes: §43's room rule for the reasoning student was overruled by the user before this.
 
 ## 48. The generic baseline for the instruction-tuned students: open models' solutions on our tasks (2026-12-07; go-ahead from the user: "include #5")
 
