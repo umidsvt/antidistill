@@ -3616,6 +3616,15 @@ every student. A change to a fixed rule, made by the user after seeing the untra
   in a boxed answer without closing the thinking; the training targets were checked to hold [THINK] … [/THINK], the
   answer and the end token, so this is the half-trained adapter, to be watched in the full runs (share readable).
   Launcher on GPUs 2–7 (`logs/reasoning/dg.log`).
+- **Result, GSM8K (2026-12-07 21:36; `scripts/reason_dg_table.py` → `results/reason_dg_table.json`, from the stored
+  `summary_scored.json` files).** At 16,384 tokens: I0 86.35 / 85.94 / 87.10 (mean 86.46), U 90.07 / 89.74 / 89.33
+  (mean 89.71) for seeds 123 / 124 / 125; **U − I0 = +3.25 (95% CI 1.05 to 5.45)**. Rule (§24: ≥ 10 points, interval
+  above zero): **no gap**; the interval is above zero but far below 10. The teacher solves 97.4% (setup's rule, §47
+  end), so U takes 30% of the teacher's 10.9-point advantage. U's replies are all readable (99.9–100%, the smoke test's
+  unclosed thinking does not recur) and a third as long (458–473 tokens against 1,347–1,414 untrained); at 4,096 tokens
+  the gap is +4.82 (2.62 to 7.02).
+- **MATH, seed 123 only so far (2026-12-07 21:22).** U 86.56 against I0 87.64 at 16,384 tokens (−1.1), +6.9 at 8,192
+  and +18.9 at 4,096; mean 2,696 tokens against 4,841; readable 94.9% (I0 93.1%). Read-out when seeds 124–125 are in.
 
 ## 47. Why the standard setups show no teacher-specific gain: three checks (2026-12-04; planned with the user, not started)
 
