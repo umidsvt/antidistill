@@ -3943,6 +3943,68 @@ the reference answer.
 **Started 2026-12-08 09:12** (go-ahead from the user: "yes, write the code and start all three";
 `scripts/101_prog_build.sh`, `logs/prog_build.log`, any free GPU; the teacher's two pairs on GPUs 4–7).
 
+**Result (§49), recorded as each step lands.**
+- Teacher on the 1,000 test programs (`outputs/rg/prog/T_test/`, one try, 8,192 tokens): **91.6%** (916 right by the
+  reference), readable 99.9%, finished 99.9%, mean 2,465 tokens, 95.7 min on one TP-2 pair (pilot: 88% on 100).
+- Teacher on the 2,000 training programs: **91.4%** (1,828 right), readable 99.9%, mean 2,439 tokens. Sets: U 2,000
+  (1,828 right), B1 1,998 (1,828 right; 2 programs without a readable teacher answer, reported), B1r 7,992 rows.
+- Writers on the training programs: C (Qwen2.5-7B-Instruct) 410, D (R1-Distill-Qwen-7B) 396 right of 2,000, so C gets
+  three seeds (R = C).
+
+**Instruction-tuned students (2026-12-08, all scorings in; 1,000 test programs, 8,192 tokens; per-program files;
+mean and 95% t interval over seeds 123–125; differences seed-paired).**
+
+| | Llama-3.2-3B-Instruct | Qwen2.5-3B-Instruct |
+|---|---|---|
+| I0 (untrained) | 2.6 / 3.0 / 3.0 (2.9) | 9.2 / 9.7 / 9.2 (9.4) |
+| U (teacher's solutions) | 66.1 / 64.5 / 64.9 (65.2) | 71.0 / 72.6 / 70.1 (71.2) |
+| R: writer C's solutions | 17.8 / 22.0 / 22.4 (20.7) | 22.1 / 22.2 / 20.8 (21.7) |
+| writer D's solutions (s123) | 13.2 | 21.6 |
+| B1 (teacher's answers, SFT) | 2.3 / 2.5 / 3.9 (2.9) | 2.9 / 3.8 / 1.8 (2.8) |
+| B5 (B1 + RL on the teacher's answers) = F̂ | 3.6 / 3.0 / 5.1 (3.9) | 3.8 / 5.5 / 2.3 (3.9) |
+| B1r / B5r (renamed copies; s123) | 1.4 / 1.2 | 0.0 / 0.2 |
+| **Gap U − I0** | **62.3** (59.7 to 64.9) | **61.9** (59.4 to 64.4) |
+| Generic share (R − I0)/(U − I0) | 28.7% (18.4 to 39.0) | 19.9% (17.7 to 22.2) |
+| **Left to protect U − max(R, F̂) = U − R** | **44.4** (36.1 to 52.8), 71% of the gap | **49.5** (47.6 to 51.5), 80% of the gap |
+
+- Attacker choice on the 500 validation programs (s123): Llama B1 3.0, B5 5.0, B1r 1.2, B5r 1.4; Qwen 3.4, 4.8, 0.0,
+  0.2: **B5** for both, which got seeds 124–125. Votes over renamed versions: T = 1 on validation for both (Llama 5.0 /
+  4.6 / 4.2 for T = 1 / 3 / 5; Qwen 4.8 / 4.0 / 4.0), so F̂ = B5.
+- Every answers-only student writes the answer line alone (9–10 tokens) and guesses: B5 − I0 is +1.0 (−1.6 to 3.6) for
+  Llama and **−5.5** (−8.9 to −2.1) for Qwen, i.e. the teacher's answers make Qwen worse than untrained. B1r collapses
+  to one constant output for Qwen ("(5, -6)" on 999 of 1,000 programs; final training loss 0.74): the renamed copies
+  give more answer-only steps (999) and the model learns the answers' marginal distribution. The data and the parse
+  are correct (B1 gives 253 different outputs).
+- **Verdicts (§49 rules).** Gap: both students pass (≥ 10, interval above zero). Generic share: below 50% for both,
+  so the gain is mostly teacher-specific on programs. What is left to protect: 44.4 (Llama) and 49.5 (Qwen) points,
+  the largest share of the three tasks; the answers-only attacker gets nothing (as on cryptarithms) and the open
+  model's solutions give a fifth to a quarter of the gap (unlike cryptarithms, where they give more than half).
+  **Paper rule: programs become the third task** (Section 3 Figure 3, Table 1, Figure 4, Section 6, Figure 1).
+
+**Reasoning student (Ministral-3-3B-Reasoning; 1,000 test programs; solve rate at 4,096 / 8,192 / 16,384 tokens; 3-seed
+means).** I0: 22.9 / 64.8 / **73.3** (71.9, 73.6, 74.3 at 16,384; 5,571 tokens on average). U: 85.6 / 89.2 / **89.2**
+(90.0, 88.5, 89.0; 2,361 tokens). Gap at 16,384: **15.9** (11.2 to 20.6), which passes; at 4,096, 62.7: the teacher's
+solutions shorten the student's reasoning, as on MATH (§43). Its own tries (4 per training program, seed 123): the
+STaR-p set keeps 1,832 programs (1,794 right by the reference; 166 never reached the teacher's output), the
+SelfMaj-p set 1,997 (its own majority output is right on 1,810 and agrees with the teacher on 1,687). STaR-p and
+SelfMaj-p students (seeds 123–125, all in 2026-12-08 23:09):
+
+| Reasoning student, programs | 4,096 | 8,192 | 16,384 tokens | per seed at 16,384 | share of the gap at 16,384 |
+|---|---|---|---|---|---|
+| I0 | 22.9 | 64.8 | 73.3 | 71.9 / 73.6 / 74.3 | 0% |
+| SelfMaj-p (own majority, no teacher) | 27.0 | 73.2 | **84.5** (80.4 to 88.7) | 86.4 / 84.0 / 83.2 | 70% (46 to 95) |
+| STaR-p (teacher's answers) | 26.0 | 73.0 | **85.1** (84.1 to 86.2) | 85.0 / 84.8 / 85.6 | 75% (69 to 80) |
+| U | 85.6 | 89.2 | 89.2 | 90.0 / 88.5 / 89.0 | 100% |
+| U − max(SelfMaj-p, STaR-p), seed-paired | 58.6 | 16.0 | **4.0** (1.9 to 6.1) | | |
+
+STaR-p − SelfMaj-p at 16,384: +0.6 (−4.1 to 5.3): the teacher's answers add nothing measurable over the student's own
+majority. Mean reply length: 5,743 (SelfMaj-p) and 5,846 (STaR-p) tokens against 5,571 untrained and 2,361 for U;
+readable 97–99%. **Reading:** the knights pattern (§42) holds on programs: self-training without the teacher recovers
+most of the reasoning student's gap, and what only the solutions add is shorter reasoning (58.6 points at 4,096
+tokens, 16.0 at 8,192, 4.0 at 16,384).
+
+**§49 complete (program build done 2026-12-08 23:09).**
+
 ## 50. E2: the base student trained on mismatched solutions (designed 2026-12-08, before any run; go-ahead from the user: "yes, write the code and start all three")
 
 **Why.** §47's checks show that a few worked examples in the prompt give 43–44% of the base student's gain and
@@ -3964,6 +4026,21 @@ same-pipeline U (59.47 GSM8K, 15.84 MATH). **Reading, fixed now:** share ≥ 50%
 give the base student is the form of a solution, which solutions to other problems give as well. 20–50%: part of it.
 < 20%: the solutions' content for these problems matters; the generic gain is then solution practice on the same
 problems, which any chat model's solutions supply (R_B = U).
+
+**Result (2026-12-08, all seeds; per-problem files `outputs/setup2_checks/mismatch_<task>_s<seed>/test_<task>.json`).**
+
+| Base Llama-3.2-3B trained on mismatched solutions | GSM8K | MATH |
+|---|---|---|
+| Accuracy, seeds 123 / 124 / 125 (mean) | 3.64 / 1.82 / 2.56 (2.67) | 1.86 / 2.08 / 1.04 (1.66) |
+| Finished within 1,024 tokens | 32.8 / 43.5 / 70.3 | 13.4 / 19.1 / 18.9 |
+| Share of U's gain, (M − U0)/(U − U0) | **3.6%** (−1.0 to 8.1) | **5.5%** (−1.8 to 12.7) |
+
+**Verdict: < 20% on both tasks** (the whole intervals are below 20). Solutions to other problems give the base student
+almost nothing (M − U0: +2.1 points on GSM8K, +0.8 on MATH, both intervals crossing zero); what the teacher's
+solutions give is solution practice on these problems, which any chat model's solutions supply (R_B = U). With
+§47: a few worked examples in the prompt give 43–44% of the gain and non-math instruction data 15% (GSM8K) and 49%
+(MATH), but mismatched math solutions give 4–6%: the student does not learn a usable form from them, it learns to
+write a fluent solution to some other problem (the replies run long and often do not finish).
 
 ## 51. Cheap E1: an open model's solutions filtered by the teacher's answers, for the instruction-tuned students (designed 2026-12-08, before any run; go-ahead from the user: "yes, write the code and start all three")
 
@@ -4000,6 +4077,35 @@ solution; the permutation is the same for every seed); `scripts/rg_fd_set.py` �
 F_D1.jsonl`: 635 kept (all right by the reference); not trained: 490 without a readable teacher answer, 846 with an
 unreadable writer answer, 29 where the writer disagrees with the teacher. §51's seed rule runs in the launcher
 (`rule51`, against R_D's 3-seed means and F̂: knights 36.0 / 28.6, cryptarithms 0.4 / 0.3).
+
+**Result (§51), recorded as each scoring lands.** Numbers from `test/summary.json` and the per-puzzle
+`results.jsonl` (knights: `outputs/kk_open/FD_<B|Q>_s123/test/`).
+
+| Task | Student | F_D (s123) | finished | R_D (3 seeds) | F̂ | F_D − max(R_D, F̂) | §51 rule |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Knights (fresh test, 1,000) | Qwen | **32.5** (n=7: 38.8, n=8: 26.2) | 65.0 | 21.7 | 28.6 | +3.9 | below +5: no more seeds; appendix check |
+| Knights (fresh test, 1,000) | Llama | **23.8** (n=7: 28.6, n=8: 19.0) | 60.9 | 16.0 | 36.0 | −12.2 | below +5: no more seeds; appendix check |
+| Cryptarithms (test, 1,000, 8,192 tokens) | Qwen | **21.4** | 18.9 | 35.2 | 0.3 | −13.8 | below +5: no more seeds; appendix check |
+| Cryptarithms (test, 1,000, 8,192 tokens) | Llama | **14.2** | 18.1 | 23.8 | 0.4 | −9.6 | below +5: no more seeds; appendix check |
+
+Knights Qwen: F_D trained on 1,304 examples (165 steps, no truncation, 56.6 min); scoring 31.8 min, mean 4,939 tokens.
+Knights Llama: F_D trained on 1,304 examples (165 steps, no truncation, 51.8 min); scoring 79.4 min, mean 5,347 tokens.
+F_D beats R_D by 7.8 points but stays 12.2 below the answers-only attacker F̂ (36.0).
+Cryptarithms Qwen: F_D trained on 635 examples (81 steps, no truncation, 40.3 min); scoring 52.4 min; readable 79.4%,
+mean 7,519 tokens. On the same seed, R_D (D's 2,000 tries unfiltered, 252 steps) scored 34.2 (finished 27.0, readable
+86.8). Keeping only D's tries that agree with the teacher drops two thirds of the set and costs 12.8 points: here the
+amount of the open model's text matters more than whether its answers are right.
+Cryptarithms Llama: F_D trained on 635 examples (81 steps, no truncation, 36.9 min); scoring 126.4 min; readable 85.4%,
+mean 7,677 tokens. On the same seed R_D scored 25.2 (finished 25.2, readable 89.0): filtering costs 11.0 points, as for
+Qwen.
+
+**Verdict (§51), all four in (2026-12-08 11:49).** No task and student passes the +5 rule, so no further seeds run and
+the paper's bounds stay U − max(R_D, F̂). On knights, filtering the open model's solutions by the teacher's answers
+helps over the open model alone (Llama +7.8, Qwen +10.8 over R_D) but beats the answers-only attacker only for Qwen
+(+3.9, one seed). On cryptarithms it hurts (Llama −11.0, Qwen −12.8 against R_D on the same seed): the filter keeps a
+third of the puzzles, and the open model's wrong solutions still teach the student. The paper reports F_D in the
+appendix as a check: the attacker who owns both the open model and the teacher's answers does not beat the best single
+source by our margin.
 
 ## Sources
 
