@@ -73,7 +73,22 @@ FRESH = {
 COLUMNS["Cryptarithms, reasoning (16,384 tokens)"] = [
     ("self-training, own majority", lambda s: from_tries(f"reasoning/SelfMajc_crypt_s{s}/test", 16384)),
     ("self-training, teacher's answers", lambda s: from_tries(f"reasoning/STaRc_crypt_s{s}/test", 16384))]
+# m8 §49: program-output prediction (1,000 test programs; R = writer C, Qwen2.5-7B-Instruct, the better open writer)
+G = "rg/prog/students"
+for col, m in (("Programs, Llama", "B"), ("Programs, Qwen", "Q")):
+    COLUMNS[col] = [(n, (lambda d, m: lambda s: from_tries(f"{G}/{d}_{m}_s{s}/test"))(d, m))
+                    for n, d in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"),
+                                 ("open model's solutions (R)", "WC"), ("teacher's solutions (U)", "U"))]
+COLUMNS["Programs, reasoning (16,384 tokens)"] = [
+    ("untrained", lambda s: from_tries(f"reasoning/I0_prog_s{s}", 16384)),
+    ("self-training, own majority", lambda s: from_tries(f"reasoning/SelfMajp_prog_s{s}/test", 16384)),
+    ("self-training, teacher's answers", lambda s: from_tries(f"reasoning/STaRp_prog_s{s}/test", 16384)),
+    ("teacher's solutions (U)", lambda s: from_tries(f"reasoning/U_prog_s{s}/test", 16384))]
 COMPARE = {
+    "Programs, Llama": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained")],
+    "Programs, Qwen": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained")],
+    "Programs, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
+                                            ("teacher's solutions (U)", "self-training, teacher's answers")],
     "Knights, Llama": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],
     "Knights, Qwen": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],
     "Knights, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),

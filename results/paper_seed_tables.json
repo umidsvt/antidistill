@@ -217,5 +217,117 @@
     0.6666666666666666
    ]
   }
+ },
+ "Programs, Llama": {
+  "accuracy": {
+   "untrained": [
+    2.6,
+    3.0,
+    3.0
+   ],
+   "answers only (B1)": [
+    2.3,
+    2.5,
+    3.9
+   ],
+   "+ RL (B5)": [
+    3.6,
+    3.0,
+    5.1
+   ],
+   "open model's solutions (R)": [
+    17.8,
+    22.0,
+    22.4
+   ],
+   "teacher's solutions (U)": [
+    66.1,
+    64.5,
+    64.9
+   ]
+  },
+  "bootstrap": {
+   "teacher's solutions (U) - open model's solutions (R)": [
+    42.03333333333333,
+    46.833333333333336
+   ],
+   "+ RL (B5) - untrained": [
+    1.850371707708594e-17,
+    2.066666666666667
+   ]
+  }
+ },
+ "Programs, Qwen": {
+  "accuracy": {
+   "untrained": [
+    9.2,
+    9.7,
+    9.2
+   ],
+   "answers only (B1)": [
+    2.9,
+    3.8,
+    1.8
+   ],
+   "+ RL (B5)": [
+    3.8,
+    5.5,
+    2.3
+   ],
+   "open model's solutions (R)": [
+    22.1,
+    22.2,
+    20.8
+   ],
+   "teacher's solutions (U)": [
+    71.0,
+    72.6,
+    70.1
+   ]
+  },
+  "bootstrap": {
+   "teacher's solutions (U) - open model's solutions (R)": [
+    47.23333333333333,
+    51.93333333333334
+   ],
+   "+ RL (B5) - untrained": [
+    -6.866666666666667,
+    -4.166666666666667
+   ]
+  }
+ },
+ "Programs, reasoning (16,384 tokens)": {
+  "accuracy": {
+   "untrained": [
+    71.9,
+    73.6,
+    74.3
+   ],
+   "self-training, own majority": [
+    86.4,
+    84.0,
+    83.2
+   ],
+   "self-training, teacher's answers": [
+    85.0,
+    84.8,
+    85.6
+   ],
+   "teacher's solutions (U)": [
+    90.0,
+    88.5,
+    89.0
+   ]
+  },
+  "bootstrap": {
+   "self-training, teacher's answers - self-training, own majority": [
+    -0.9333333333333335,
+    2.1333333333333333
+   ],
+   "teacher's solutions (U) - self-training, teacher's answers": [
+    2.4,
+    5.7
+   ]
+  }
  }
 }
