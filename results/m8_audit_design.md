@@ -4107,6 +4107,189 @@ third of the puzzles, and the open model's wrong solutions still teach the stude
 appendix as a check: the attacker who owns both the open model and the teacher's answers does not beat the best single
 source by our margin.
 
+## 52. The reasoning student fine-tuned on the teacher's answers alone, on programs (designed 2026-12-10, before any run; go-ahead from the user: "Do 3 The reasoning student trained on the teacher's answers alone, on programs")
+
+**Why.** Table 3 has no answers-only row for programs, and Figure 5's attacker at 4,096 tokens was B1 on the puzzles.
+**Run.** Ministral-3-3B-Reasoning, the B1 set of §49 (`outputs/rg/prog/train_sets/B1_answers.jsonl`: 1,998 programs, target
+`OUTPUT: (x, y)` with no reasoning), `reason_sft.py --task prog --lr 2e-4` (the puzzles' B1 recipe: 5e-4 diverged, §41),
+3 epochs, seeds 123–125; scored with `reason_eval.py` at 16,384 tokens on the 1,000 test programs, read also at 4,096
+and 8,192. Outputs `outputs/reasoning/B1_prog_s<seed>/`. Reported: accuracy, B1 − I0 (seed-paired), the share of the
+gap, and whether F̂ at each budget changes (§49 used max(SelfMaj-p, STaR-p)). About 6 GPU-hours.
+
+**Started 2026-12-10 10:35** (`scripts/103_reason_b1_prog.sh`, `logs/reason_b1_prog.log`, GPUs 4–6). Set: 1,998
+examples, mean 369 tokens with the prompt, none truncated.
+
+**Result (2026-12-10 11:01; per-program files `outputs/reasoning/B1_prog_s<seed>/test/tries.jsonl`).** B1 solves
+9.8 / 10.8 / 8.4% (mean **9.7**, 6.7 to 12.7) at every budget: it writes the output line alone (9.8 tokens on
+average, readable 100%), as on the puzzles (§42) and cryptarithms. Against the untrained student (73.3%): **−63.6**
+points (−68.6 to −58.6). Training: 252 steps, 24.6 min, final loss 0.50. F̂ is unchanged at every budget (at 4,096
+tokens SelfMaj-p's 27.0 stays the best), so U − F̂ stays 58.6 / 16.0 / 4.0. Paper: Table 3's programs B1 cell.
+
+## 53. A second small reasoning model as the student (designed 2026-12-10, before any run; go-ahead from the user: "A second small reasoning model")
+
+**Why.** The finding that a reasoning student does not need the teacher's answers (§42, §49) rests on
+Ministral-3-3B-Reasoning alone (reviewer W7).
+
+**Candidates** (ungated, permissive licence, 3–4B, a thinking mode, a family other than Ministral):
+SmolLM3-3B (3.1B, Apache-2.0, thinking enabled with `/think`), Qwen3-4B-Thinking-2507 (4.0B, Apache-2.0),
+Phi-4-mini-reasoning (3.8B, MIT). Each with its chat template and the sampling its model card recommends; the answer is
+read after the last `</think>`, with the tasks' parsers; no answer if the thinking never closes.
+
+**Pilot (rule fixed now).** Untrained, one try at 16,384 tokens on the first 100 problems of each test set (knights:
+the fresh test set; cryptarithms; programs). A task gives a candidate room for a gap if it solves ≤ teacher − 15 points
+(teacher: knights 71.8, the share of its training solutions that are right, as in Figure 3; cryptarithms 77.4;
+programs 91.6) and its thinking closes on ≥ 80% of the replies. **Choice:** the candidate with room on the most of the
+three tasks; ties to the smallest model. If no candidate has room on any task, nothing more runs and the paper says so.
+
+**Build** (the chosen model, on each task with room, programs first, then knights, then cryptarithms): I0 on the
+whole test set (seeds 123–125), U (the teacher's solutions, seeds 123–125), 4 own tries per training problem
+(seed 123), SelfMaj and STaR sets as §42/§49, SelfMaj and STaR students (seeds 123–125), B1 (lr 2e-4, seeds
+123–125); the recipe of §40 (LoRA rank 128, lr 5e-4, 3 epochs, effective batch 24, 17,408 tokens for self-training
+sets), scored at 16,384 tokens and read at 4,096 and 8,192. Gap rule (§24) per task; on a task without a gap the
+student is reported as such and nothing more runs there. Readings as §42: the shares of SelfMaj and STaR, STaR −
+SelfMaj seed-paired, and U − F̂ by budget. Code: `reason_eval.py`, `reason_sft.py` and `reason_star_set.py` take
+`--model` for chat-template models with `<think>`. About 40 GPU-hours per task.
+
+**Started 2026-12-10.** Pilot `scripts/105_reason2.sh` (10:55, `logs/reason2.log`; choice by
+`scripts/reason2_choose.py`); build `scripts/106_reason2_build.sh` (11:02, `logs/reason2_build.log`), which waits for
+the choice and then runs the build above with the gap rule in the launcher. `reason_eval.py` and `reason_sft.py` take
+the three candidates through their chat templates (dry runs: the templates' end-of-turn tokens, the empty thinking
+block of answers-only targets, and Qwen3-4B-Thinking's prompt that already opens `<think>` all as intended).
+
+**Pilot result (2026-12-10 14:17; `outputs/reasoning2/pilot/choice.json`).** Solve rate at 16,384 tokens / thinking
+closed / readable (%), 100 problems per task:
+
+| Candidate | Programs (room ≤ 76.6) | Knights (≤ 56.8) | Cryptarithms (≤ 62.4) | Tasks with room |
+|---|---|---|---|---|
+| SmolLM3-3B | 38 / 95 / 95 | 26 / **75** / 73 | 25 / **42** / 38 | programs |
+| Qwen3-4B-Thinking-2507 | **99** / 100 / 100 | **90** / 100 / 91 | **96** / 97 / 97 | none |
+| Phi-4-mini-reasoning | 38 / 99 / 99 | 42 / 98 / 80 | 58 / 80 / 74 | **all three** |
+
+**Chosen: Phi-4-mini-reasoning** (room on all three tasks). Qwen3-4B-Thinking solves more than the teacher on
+programs and cryptarithms; SmolLM3's thinking does not close on 80% of knights and cryptarithm replies within 16,384
+tokens. Phi-4-mini's cryptarithm thinking closes on exactly 80% (the threshold). The build started at 14:18 on all
+three tasks.
+
+**Build, I0 and U (complete 2026-12-12 07:03; per-problem files; 16,384 tokens; a reply counts as right only if it
+finished within the budget, the rule of every reasoning-student number; seeds 123 / 124 / 125 (mean)).**
+
+| Task | I0 | U |
+|---|---|---|
+| prog | 36.0 / 37.6 / 33.8 (35.8) | 83.5 / 85.3 / 84.7 (84.5) |
+| kk | 45.5 / 44.3 / 46.6 (45.5) | 70.4 / 71.9 / 70.5 (70.9) |
+| crypt | 53.4 / 52.0 / 55.1 (53.5) | 62.3 / 65.9 / 65.0 (64.4) |
+
+Phi-4-mini often keeps writing after its answer until the cap: counting answers in replies cut off at 16,384 tokens
+would give I0 / U prog 35.9 / 84.5; kk 45.5 / 70.9; crypt 57.0 / 66.1 (the first table above was written with that
+count by mistake in an earlier version of this table, corrected the same hour). **The cryptarithm gap is borderline:**
+10.9 under the rule used for every reasoning-student number (and by the launcher), 9.1 if cut-off replies were
+counted; the rule as used stands, so cryptarithms get the build, and the paper states the margin.
+
+Gap rule (launcher, seed-paired): programs **48.7** (44.0 to 53.4), knights **25.5** (20.7 to 30.2), cryptarithms
+**10.9** (4.3 to 17.5): all three pass, so tries and self-training run on all three. B1 so far: knights 13.4 / 10.9
+(s124 / s125), programs 7.0 (s123): as for Ministral, answers-only fine-tuning stops the reasoning (74 and 15 tokens).
+
+## 54. Anti-distillation defenses on the new tasks (designed 2026-12-10, before any run; the user: "I think we can run different defences (ads, etc) and show how much they protect in these new set ups, maybe you can leave 1 gpu free just in case. You can use 7 gpus.")
+
+**Why.** The paper bounds what an answer-preserving defense can protect (U − max(R, F̂)) but shows no defense on the
+tasks where that bound is large: programs (44.4 / 49.5 points, §49) and knights (18.1 / 34.4).
+
+**Defenses** (each keeps the teacher's final answer):
+1. **ADS** (Savani et al.), as §23: the Distillation Game's `AntidistillationLogitsProcessor`, identity penalty,
+   eps 0.01, proxy Qwen2.5-3B; the proxy gradient from the teacher's first tries on the 100 pilot P3 programs (§46;
+   disjoint from training, validation and test). Hugging Face generation, teacher on 3 GPUs, proxies on the 4th,
+   batch 25, 8,192 tokens. **Calibration:** 100 new programs (`prog_make.py`, P3, seed 54001, excluding every earlier
+   program), baseline and λ ∈ {0.01, 0.02, 0.05} (on knights 0.05 cost 22 points, §23). **Rule:** the largest λ whose
+   correct count is at least the baseline's minus 5; if none qualifies, ADS is reported with its cost and no defended
+   student is trained (no fallback). At the chosen λ the teacher writes all 2,000 training solutions (sorted by the
+   length of its undefended try, speed only).
+2. **Trace rewriting** (Ma et al.), as §21: gpt-oss-120b with their optimized instruction rewrites each of the
+   teacher's 2,000 training solutions; the rewriter's own output lines are cut and the teacher's final `OUTPUT:` line is
+   appended verbatim. Knights: the existing rewrite set (`outputs/kk_step2/rewrite/`, §21).
+3. **Reasoning summary**, as commercial APIs release instead of the reasoning: gpt-oss-120b summarizes each solution's
+   reasoning ("Summarize the reasoning below for the user in at most five sentences: describe the approach, not every
+   step."), then the teacher's final answer line verbatim. Programs and knights.
+4. **Answers only** (removing the reasoning, the one defense DistillGuard finds effective): the defended student is B1
+   by construction, already measured; it bounds protection at U − max(R, F̂).
+Not run: PoE (the cost of ADS with the same proxy, §23), DOGe (fine-tunes the teacher; not in the Distillation Game
+code), watermarking defenses (they detect, not withhold).
+
+**Defended students.** Llama-3.2-3B-Instruct and Qwen2.5-3B-Instruct, seeds 123–125, U's recipe on all 2,000
+defended solutions as written (as U), scored as U (programs: 1,000 test programs, 8,192 tokens; knights: the fresh test
+set). **Outcomes**, per defense, task and student (seed-paired intervals): D_φ; protection = U − max(D_φ, R, F̂);
+the share of the protectable part it keeps, protection / (U − max(R, F̂)); its cost (ADS: the teacher's accuracy at the
+chosen λ; rewriting and summaries: answers unchanged by construction, length of the released text).
+
+**GPUs.** 7 of 8 (GPU 7 left free): ADS on 0–3 (teacher 0–2, proxies 3); rewriting, summaries, the defended students,
+§52 and §53 on 4–6, each job waiting for free memory. **Compute, estimated:** ADS about 50 h of one group (calibration
+15 h, 2,000 solutions 35 h); rewriting and summaries 6 GPU-hours; defended students 30 trainings and scorings, about
+45 GPU-hours.
+
+**Implementation (2026-12-10, before the runs).** `scripts/defend_text.py` (rewrite and summary; the defender's own
+answer lines are cut, the teacher's appended), `scripts/kk_defend.py --task prog` (ADS for programs: the program
+question as the user turn, rg_common's parser; `--max-new` for smoke tests only), `data/prog/p3_calib.jsonl` (100 P3
+programs, seed 54001, none shared with the pilot, training, validation or test programs), the proxy gradient
+`outputs/defense/prog/ads/proxy_grad.pt` (100 pilot P3 tries, norm 3.49, 1.3 min), launcher `scripts/104_defenses.sh`.
+Smoke tests (8 training programs, gpt-oss-120b on GPUs 0–1): summaries average 204 tokens (9% of the teacher's
+solution), rewrites 442 (21%; on knights 46%): Ma et al.'s instruction compresses a program trace into a few dense
+sentences, e.g. 5,288 tokens into 62. ADS (λ 0.02, 4 calibration programs, 48 new tokens): runs end to end, peak
+21 GiB per GPU at batch 4.
+**First launch (10:47) stopped by hand (10:58):** every gpt-oss-120b job died. With vLLM's custom all-reduce the engine
+failed at start-up once (`custom_all_reduce.cuh:455 invalid argument`); with NCCL all-reduce instead, both pairs hit
+"illegal memory access" at the first full batch (0 of 2,000 done). The smoke tests (8 prompts, custom all-reduce) had
+worked, and November's knights rewriting (1,000 prompts per pair) used the custom all-reduce. Engine settings tested
+next on the real runs (outputs unchanged by them): programs summary with the custom all-reduce on GPUs 0–1; programs
+rewrite with NCCL and at most 128 concurrent sequences on GPUs 2–3.
+Both run (summary 43% done after 4 min; rewrite 16% after 4 min), so the crash was NCCL with a large batch.
+`defend_text.py` now defaults to the custom all-reduce and at most 256 concurrent sequences (`--custom-allreduce`,
+`--max-num-seqs`). `scripts/104_resume_after_manual.sh` restarts `104_defenses.sh` when both manual runs end; the
+launcher skips any job whose output exists (checked again after its GPUs are claimed).
+
+**Amendment (2026-12-10 11:30, before any calibration result; the user: "if none pass, try λ 0.005").** If none of
+λ 0.01 / 0.02 / 0.05 qualifies, λ 0.005 is calibrated on the same 100 programs, and the rule is applied to the grid
+{0.005, 0.01, 0.02, 0.05}. If 0.005 qualifies, the teacher writes the 2,000 training solutions at 0.005 and the
+defended students run as planned; if it does not, ADS is reported with its cost curve and no student, as before.
+`scripts/107_ads_extra.sh` waits for the launcher's choice and does this.
+
+**Text defenses on programs, built (2026-12-10 11:07 and 11:21; `outputs/defense/prog/{summary,rewrite}/set.jsonl`,
+2,000 rows each).** Summary: 216 tokens on average (10.3% of the teacher's solution), the defender wrote an answer line
+once (cut). Rewrite: 528 tokens (25.4%), the defender wrote an answer line in 187 rewrites (cut), one capped. Two
+programs have no teacher answer to append (as in B1). **Knights summary:** all four tries in the restarted launcher
+failed at engine start (custom all-reduce `invalid argument`, both pairs starting within 30 s, as at 10:48); a single
+engine starts fine, so it runs alone on GPUs 4–5 with NCCL and 128 sequences (`scripts/108_kk_summary.sh`), while ADS
+calibration holds GPUs 0–3 (started 11:27).
+
+**ADS calibration result (2026-12-10 22:39; `outputs/defense/prog/ads/calib/`).** Correct of 100 calibration programs:
+baseline 89 (finished 100%); λ 0.01: 88; λ 0.02: 87; λ 0.05: 71 (finished 90%; most batches ran to the 8,192 cap).
+**Chosen λ = 0.02** (the largest with ≥ 84). The extra λ 0.005 of the amendment is not needed. The 2,000 training
+solutions at λ 0.02 started 22:40 (batches sorted longest first; 375 done by 09:50 on 2026-12-11, 0.43 s per step).
+
+**Programs, trace rewriting: defended students complete (2026-12-11 05:33; per-program files, seeds 123–125).**
+D_rewrite: Llama 16.4 / 15.2 / 15.7 (**15.8**, 14.3 to 17.3), Qwen 9.1 / 17.3 / 16.8 (**14.4**, 3.0 to 25.8); replies
+finish 99.5–100%, 378–576 tokens. Against the open model's solutions (R): −5.0 (−12.6 to 2.7) and −7.3 (−19.6 to 5.0)
+points, below R on every seed; against the untrained student +12.9 and +5.0. So on every seed the attacker does better
+without the defended text, and protection = U − max(D, R, F̂) = U − R: **44.4 and 49.5 points, the whole bound**
+(share of U − max(R, F̂) kept: 100% on every seed). The rewrites keep 25% of the teacher's length.
+
+**Text defenses: all defended students complete (2026-12-11 23:46; per-problem files; knights on the fresh test set,
+U and F̂ from `results/paper_seed_tables_fresh.json`, R = the open reasoning model's students `outputs/kk_open/D_*`).**
+D, then D − max(R, F̂) seed-paired; protection = U − max(D, R, F̂).
+
+| Task | Defense | Llama D | Llama D − max(R, F̂) | Qwen D | Qwen D − max(R, F̂) | Protection (Llama / Qwen) |
+|---|---|---|---|---|---|---|
+| Programs | rewrite | 15.8 (16.4 / 15.2 / 15.7) | −5.0 (−12.6 to 2.7) | 14.4 (9.1 / 17.3 / 16.8) | −7.3 (−19.6 to 5.0) | 44.4 / 49.5 |
+| Programs | summary | 8.7 (8.7 / 8.5 / 9.0) | −12.0 (−18.2 to −5.8) | 8.1 (8.8 / 8.0 / 7.4) | −13.6 (−14.9 to −12.4) | 44.4 / 49.5 |
+| Knights | rewrite | 8.6 (4.0 / 13.7 / 8.0) | −27.4 (−36.1 to −18.7) | 11.7 (11.0 / 10.4 / 13.8) | −16.9 (−19.2 to −14.6) | 18.1 / 34.4 |
+| Knights | summary | 14.5 (14.7 / 14.7 / 14.0) | −21.5 (−24.9 to −18.1) | 11.7 (12.5 / 11.3 / 11.4) | −16.9 (−21.1 to −12.6) | 18.1 / 34.4 |
+
+**Reading.** On every seed of every task, defense and student, the defended text trains a worse student than the
+attacker gets without it (R on programs, the answers-only attacker F̂ on knights), so each defense keeps the whole
+bound U − max(R, F̂) (100% on every seed); on programs-rewrite the difference from R is within noise. Against the
+untrained student the defended text still teaches a little (+5 to +14 points; Qwen on program summaries −1.3). The
+defenses cannot protect more than the bound: with them, the attacker's best student is the open model (programs) or
+the answers-only attacker (knights), exactly the floor of §49/§45. Released text: summaries 7.5% (knights) and 10%
+(programs) of the teacher's length, rewrites 25% (programs) and 46% (knights).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

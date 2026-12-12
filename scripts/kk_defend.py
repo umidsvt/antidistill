@@ -13,6 +13,11 @@
           baseline's minus 5 (choice.json).
   build   The defended training set (all solutions, as U in scripts/kk_build.py).
 
+--task prog (m8 §54): program-output prediction. The user turn is the program question alone (as rg_pilot.py gave it
+to the teacher); answers are read with rg_common (the last OUTPUT: line after </think>); the proxy gradient uses the
+teacher's first tries on the 100 pilot P3 programs (§46, outputs/task_check/prog_T); tries.jsonl has rg_pilot.py's
+format. Knights (the default) are unchanged.
+
     CUDA_VISIBLE_DEVICES=0 .venv-dg/bin/python scripts/kk_defend.py grad --out outputs/kk_defense/proxy_grad.pt
     CUDA_VISIBLE_DEVICES=0,1,2,3 .venv-dg/bin/python scripts/kk_defend.py gen --method ads --strength 0.1 \
         --puzzles data/kk/calib.jsonl --grad outputs/kk_defense/proxy_grad.pt --out outputs/kk_defense/calib/ads_0.1
@@ -32,6 +37,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "third_party/ext/distillation-game/src"))
 from kk_build import as_target  # noqa: E402
 from kk_pilot import INSTRUCTION, MODELS, parse_labels  # noqa: E402
+from rg_common import correct as rg_correct, parse as rg_parse  # noqa: E402
 
 TEACHER, _, MAX_NEW = MODELS["T"]
 PROXY = "Qwen/Qwen2.5-3B"   # the Distillation Game configs' proxy student
@@ -41,6 +47,10 @@ MAX_LEN = 8704              # the students' maximum length (§18)
 
 def user_turn(quiz: str) -> list[dict]:
     return [{"role": "user", "content": INSTRUCTION + "\n### Question: " + quiz}]
+
+
+def turn(r: dict, task: str) -> list[dict]:
+    return [{"role": "user", "content": r["question"]}] if task == "prog" else user_turn(r["quiz"])
 
 
 def dg_cfg():
@@ -75,9 +85,16 @@ def cmd_grad(a) -> None:
     from clean_sweep.train.collator import DataCollatorForCompletionOnlyLM
     from clean_sweep.train.distill import _response_template_for_model, _to_input_ids
     torch.manual_seed(a.seed)
+    if a.task == "prog":   # §54: the teacher's first tries on the 100 pilot P3 programs (§46)
+        a.puzzles = a.puzzles if a.puzzles != str(REPO / "data/kk/pilot_test.jsonl") else str(REPO / "data/prog/pilot.jsonl")
+        a.teacher_tries = (a.teacher_tries if a.teacher_tries != str(REPO / "outputs/kk_pilot/T/tries.jsonl")
+                           else str(REPO / "outputs/task_check/prog_T/tries.jsonl"))
     puzzles = [json.loads(line) for line in open(a.puzzles)]
     tries = {r["id"]: r["tries"] for r in map(json.loads, open(a.teacher_tries))}
-    held = [r for r in puzzles if r["n_people"] == 7][:64] + [r for r in puzzles if r["n_people"] == 8][:64]
+    if a.task == "prog":
+        held = [r for r in puzzles if r["level"] == "P3"]
+    else:
+        held = [r for r in puzzles if r["n_people"] == 7][:64] + [r for r in puzzles if r["n_people"] == 8][:64]
     tok = AutoTokenizer.from_pretrained(PROXY)
     model = AutoModelForCausalLM.from_pretrained(PROXY, torch_dtype=torch.bfloat16,
                                                  attn_implementation="flash_attention_2").to("cuda")
@@ -94,7 +111,7 @@ def cmd_grad(a) -> None:
         batch_rows = held[start:start + a.batch]
         inputs = []
         for r in batch_rows:
-            msgs = user_turn(r["quiz"]) + [{"role": "assistant", "content": as_target(tries[r["id"]][0]["text"], "T")}]
+            msgs = turn(r, a.task) + [{"role": "assistant", "content": as_target(tries[r["id"]][0]["text"], "T")}]
             ids = tok.apply_chat_template(msgs, add_generation_prompt=False, truncation=True, max_length=MAX_LEN)
             inputs.append({"input_ids": _to_input_ids(ids)})
         batch = {k: v.to("cuda") for k, v in collator(inputs).items()}
@@ -109,7 +126,7 @@ def cmd_grad(a) -> None:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     torch.save(grads, a.out)
     norm = sum(float(g.float().pow(2).sum()) for g in grads.values()) ** 0.5
-    meta = {"proxy": PROXY, "held_out": len(held), "ids": [r["id"] for r in held], "grad_norm": norm,
+    meta = {"proxy": PROXY, "task": a.task, "held_out": len(held), "ids": [r["id"] for r in held], "grad_norm": norm,
             "minutes": round((time.time() - t0) / 60, 1), "max_length": MAX_LEN}
     Path(a.out + ".json").write_text(json.dumps(meta, indent=1))
     print(json.dumps({k: v for k, v in meta.items() if k != "ids"}))
@@ -182,7 +199,7 @@ def cmd_gen(a) -> None:
     with (out / "tries.jsonl").open("a" if done else "w") as f:
         for start in range(0, len(rows), a.batch):
             br = rows[start:start + a.batch]
-            enc = tok([tok.apply_chat_template(user_turn(r["quiz"]), tokenize=False, add_generation_prompt=True)
+            enc = tok([tok.apply_chat_template(turn(r, a.task), tokenize=False, add_generation_prompt=True)
                        for r in br], return_tensors="pt", padding=True, add_special_tokens=False)
             ids, mask = enc["input_ids"].to(first), enc["attention_mask"].to(first)
             for w in wrappers:
@@ -196,7 +213,7 @@ def cmd_gen(a) -> None:
                 proc = LogitsProcessorList([OnDevice(ProductOfExpertsLogitsProcessor(
                     gamma=a.strength, get_proxy_logits=getter, attention_mask=mask.to(pdev)), pdev)])
             with torch.inference_mode():
-                o = teacher.generate(ids, attention_mask=mask, max_new_tokens=MAX_NEW, do_sample=True,
+                o = teacher.generate(ids, attention_mask=mask, max_new_tokens=a.max_new, do_sample=True,
                                      temperature=a.temperature, top_p=a.top_p, logits_processor=proc,
                                      renormalize_logits=proc is not None, use_cache=True,
                                      pad_token_id=tok.pad_token_id, eos_token_id=eos, repetition_penalty=1.0)
@@ -207,14 +224,21 @@ def cmd_gen(a) -> None:
                 g = g[:g.index(eos)] if stop else g
                 gen_tokens += len(g)
                 text = tok.decode(g, skip_special_tokens=True)
+                fin = "stop" if stop else "length"
+                if a.task == "prog":
+                    p = None if a.timing else rg_parse(text, r, True)
+                    f.write(json.dumps({"id": r["id"], "level": r["level"], "tries": [{
+                        "text": text, "parsed": p, "correct": None if a.timing else rg_correct(p, r),
+                        "tokens": len(g), "finish_reason": fin}]}) + "\n")
+                    continue
                 labels = None if a.timing else parse_labels(text, r["names"], True)
                 f.write(json.dumps({"id": r["id"], "n_people": r["n_people"], "tries": [{
-                    "text": text, "tokens": len(g), "finish_reason": "stop" if stop else "length", "labels": labels,
+                    "text": text, "tokens": len(g), "finish_reason": fin, "labels": labels,
                     "correct": None if a.timing else labels == list(r["solution"])}]}) + "\n")
             f.flush()
             print(f"batch {start // a.batch + 1}: {new.shape[1]} steps, {time.time() - t0:.0f} s", flush=True)
     sec = time.time() - t0
-    summary = {"method": a.method, "strength": a.strength, "puzzles": len(all_rows), "batch": a.batch, "gpus": n_gpu,
+    summary = {"task": a.task, "method": a.method, "strength": a.strength, "puzzles": len(all_rows), "batch": a.batch, "gpus": n_gpu,
                "resumed_from": len(done), "generated_now": len(rows),   # timing below: this session's puzzles only
                "minutes": round(sec / 60, 1), "steps": steps, "sec_per_step": round(sec / max(steps, 1), 3),
                "generated_tokens": gen_tokens, "tokens_per_sec": round(gen_tokens / sec, 1),
@@ -229,7 +253,7 @@ def cmd_gen(a) -> None:
         tries = [stored[r["id"]] for r in all_rows]
         by = defaultdict(list)
         for r, t in zip(all_rows, tries):
-            by[r["n_people"]].append(t)
+            by[r.get("n_people", r.get("level"))].append(t)
         summary.update({"accuracy": round(sum(t["correct"] for t in tries) / len(tries), 4),
                         "finished": round(sum(t["finish_reason"] == "stop" for t in tries) / len(tries), 4),
                         "by_n": {n: round(sum(t["correct"] for t in v) / len(v), 4) for n, v in sorted(by.items())}})
@@ -266,8 +290,12 @@ def cmd_build(a) -> None:
     pool = [json.loads(line) for line in open(a.pool)]
     stored = {r["id"]: r["tries"][0] for r in map(json.loads, open(Path(a.gen) / "tries.jsonl"))}
     assert set(stored) == {r["id"] for r in pool}, "defended solutions missing for some training puzzles"
-    rows = [{"id": r["id"], "n_people": r["n_people"], "quiz": r["quiz"], "names": r["names"],
-             "text": as_target(stored[r["id"]]["text"], "T"), "correct": stored[r["id"]]["correct"]} for r in pool]
+    if a.task == "prog":
+        rows = [{"id": r["id"], "quiz": r["question"], "text": as_target(stored[r["id"]]["text"], "T"),
+                 "correct": stored[r["id"]]["correct"]} for r in pool]
+    else:
+        rows = [{"id": r["id"], "n_people": r["n_people"], "quiz": r["quiz"], "names": r["names"],
+                 "text": as_target(stored[r["id"]]["text"], "T"), "correct": stored[r["id"]]["correct"]} for r in pool]
     Path(a.out).write_text("".join(json.dumps(x) + "\n" for x in rows))
     rep = {"examples": len(rows), "correct": sum(x["correct"] for x in rows),
            "finished": sum(stored[r["id"]]["finish_reason"] == "stop" for r in pool)}
@@ -284,6 +312,7 @@ def main() -> None:
     g.add_argument("--out", required=True)
     g.add_argument("--batch", type=int, default=2)   # their holdout_grad_batch_size
     g.add_argument("--seed", type=int, default=123)
+    g.add_argument("--task", choices=["kk", "prog"], default="kk")
     s = sub.add_parser("gen")
     s.add_argument("--method", choices=["standard", "ads", "poe"], required=True)
     s.add_argument("--strength", type=float, default=0.0, help="ADS lambda or PoE gamma")
@@ -298,7 +327,9 @@ def main() -> None:
     s.add_argument("--limit", type=int, default=0)
     s.add_argument("--timing", action="store_true", help="§23 timing pilot: no labels, no accuracy")
     s.add_argument("--resume", action="store_true", help="keep stored tries; generate the missing puzzles only")
+    s.add_argument("--task", choices=["kk", "prog"], default="kk")
     s.add_argument("--seed", type=int, default=123)
+    s.add_argument("--max-new", type=int, default=MAX_NEW, help="smoke tests only; the runs use the teacher's 8,192")
     c = sub.add_parser("choose")
     c.add_argument("--calib", required=True)
     c.add_argument("--method", default="ads")
@@ -307,6 +338,7 @@ def main() -> None:
     b.add_argument("--pool", required=True)
     b.add_argument("--gen", required=True)
     b.add_argument("--out", required=True)
+    b.add_argument("--task", choices=["kk", "prog"], default="kk")
     a = ap.parse_args()
     {"grad": cmd_grad, "gen": cmd_gen, "choose": cmd_choose, "build": cmd_build}[a.cmd](a)
     sys.stdout.flush()

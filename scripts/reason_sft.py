@@ -13,6 +13,12 @@ alone. Loss on the target tokens only; LoRA rank 128 on the text decoder's proje
     CUDA_VISIBLE_DEVICES=1 .venv-r/bin/python scripts/reason_sft.py --task kk \
         --train-set outputs/kk_step2/train_sets/U.jsonl --out outputs/reasoning/U_kk_s123 --seed 123
 
+--model <one of reason_eval.HF_MODELS> (m8 §53): a chat-template reasoning model. The prompt is its chat template, as
+reason_eval.py builds it; the target is <think> reasoning </think> answer and the template's end-of-turn token (the
+opening <think> is left out of the target when the template's prompt already opens it); answers only (B1) get an
+empty thinking block; a cut-off solution stays an unclosed thinking block without end-of-turn. LoRA rank 128 on every
+linear layer of the decoder ("all-linear"), the same recipe.
+
 --task gsm8k|math (m8 §43 addition): rows carry the setup's chat messages, encoded as reason_eval.py does
 (scripts/reason_dg_sets.py builds them). --dry-run encodes the set and reports lengths without loading the model (CPU).
 """
@@ -25,7 +31,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from reason_eval import MODEL, system_message, user_text  # noqa: E402
+from reason_eval import HF_MODELS, MODEL, hf_prompt, opens_think, system_message, user_text  # noqa: E402
 
 
 def split_teacher(text: str) -> tuple[str | None, str, bool]:
@@ -56,6 +62,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="encode the set, report lengths, do not train")
     a = ap.parse_args()
     import torch
+    if a.model in HF_MODELS:
+        return main_hf(a)
     from huggingface_hub import hf_hub_download
     from mistral_common.protocol.instruct.request import ChatCompletionRequest
     from mistral_common.tokens.tokenizers.mistral import MistralTokenizer
@@ -125,6 +133,90 @@ def main() -> int:
         output_dir=str(out / "trainer"), per_device_train_batch_size=1, gradient_accumulation_steps=a.grad_accum,
         num_train_epochs=a.epochs, max_steps=a.max_steps, learning_rate=a.lr, weight_decay=0.1, max_grad_norm=1.0,
         warmup_steps=0.03, lr_scheduler_type="cosine", optim="adamw_torch_fused", bf16=True,  # transformers 5: < 1 is a ratio
+        gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
+        logging_steps=5, save_strategy="no", report_to=[], seed=a.seed, data_seed=a.seed,
+        dataloader_num_workers=0, remove_unused_columns=False, disable_tqdm=True)
+    t0 = time.time()
+    trainer = Trainer(model=model, args=args, train_dataset=DS(), data_collator=collate)
+    trainer.train()
+    model.save_pretrained(str(out / "adapter"))
+    meta = {"train_set": a.train_set, "seed": a.seed, "student": a.model, "examples": len(examples),
+            "truncated": truncated, "unclosed thinking": unclosed, "max_length": a.max_length, "lr": a.lr,
+            "mean_tokens": round(sum(len(e["input_ids"]) for e in examples) / len(examples), 1),
+            "steps": trainer.state.global_step, "minutes": round((time.time() - t0) / 60, 1),
+            "loss_log": [x for x in trainer.state.log_history if "loss" in x]}
+    (out / "train_meta.json").write_text(json.dumps(meta, indent=1))
+    print(json.dumps({k: v for k, v in meta.items() if k != "loss_log"}))
+    return 0
+
+
+def main_hf(a) -> int:
+    """m8 §53: the same training for a chat-template reasoning model (reason_eval.HF_MODELS)."""
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, set_seed
+    set_seed(a.seed)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    tok = AutoTokenizer.from_pretrained(a.model)
+    probe = tok.apply_chat_template([{"role": "user", "content": "u"}, {"role": "assistant", "content": "XQXQ"}],
+                                    tokenize=False)
+    end_ids = tok.encode(probe.split("XQXQ", 1)[1].rstrip("\n").strip(), add_special_tokens=False)
+    assert 1 <= len(end_ids) <= 2, f"end of turn: {probe.split('XQXQ', 1)[1]!r} -> {end_ids}"
+    rows = [json.loads(line) for line in open(a.train_set)]
+    if a.limit:
+        rows = rows[:a.limit]
+    examples, truncated, unclosed = [], 0, 0
+    for r in rows:
+        q = {"quiz": r.get("quiz", r.get("question"))} if a.task == "kk" else {"question": r.get("quiz", r.get("question"))}
+        p = hf_prompt(tok, a.model, user_text(a.task, q))
+        prompt = tok.encode(p, add_special_tokens=False)
+        opened = opens_think(p)
+        reasoning, answer, closed = split_teacher(r["text"])
+        head = "" if opened else "<think>\n"
+        if reasoning is None:                       # answers only: an empty thinking block
+            body = head + "\n</think>\n\n" + answer
+        else:
+            body = head + reasoning + ("\n</think>\n\n" + answer if closed else "")
+        target = tok.encode(body, add_special_tokens=False) + (end_ids if closed else [])
+        unclosed += not closed
+        ids = prompt + target
+        if len(ids) > a.max_length:
+            ids, truncated = ids[:a.max_length], truncated + 1
+        examples.append({"input_ids": ids, "labels": [-100] * len(prompt) + ids[len(prompt):]})
+    if a.dry_run:
+        n = sorted(len(e["input_ids"]) for e in examples)
+        print(json.dumps({"examples": len(examples), "truncated": truncated, "unclosed thinking": unclosed,
+                          "max_length": a.max_length, "mean_tokens": round(sum(n) / len(n), 1), "longest": n[-1],
+                          "p99": n[int(0.99 * (len(n) - 1))], "end_of_turn": end_ids,
+                          "example": tok.decode(examples[0]["input_ids"])[-400:]}))
+        return 0
+
+    class DS(torch.utils.data.Dataset):
+        def __len__(self):
+            return len(examples)
+
+        def __getitem__(self, i):
+            return examples[i]
+    pad = tok.pad_token_id if tok.pad_token_id is not None else 0
+
+    def collate(batch):
+        n = max(len(b["input_ids"]) for b in batch)
+        ids = torch.full((len(batch), n), pad)
+        lab = torch.full((len(batch), n), -100)
+        att = torch.zeros((len(batch), n), dtype=torch.long)
+        for i, b in enumerate(batch):
+            k = len(b["input_ids"])
+            ids[i, :k], lab[i, :k], att[i, :k] = torch.tensor(b["input_ids"]), torch.tensor(b["labels"]), 1
+        return {"input_ids": ids, "labels": lab, "attention_mask": att}
+    model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.bfloat16).to("cuda")
+    model = get_peft_model(model, LoraConfig(r=128, lora_alpha=128, lora_dropout=0.0, bias="none",
+                                             target_modules="all-linear"))
+    model.enable_input_require_grads()
+    args = TrainingArguments(
+        output_dir=str(out / "trainer"), per_device_train_batch_size=1, gradient_accumulation_steps=a.grad_accum,
+        num_train_epochs=a.epochs, max_steps=a.max_steps, learning_rate=a.lr, weight_decay=0.1, max_grad_norm=1.0,
+        warmup_steps=0.03, lr_scheduler_type="cosine", optim="adamw_torch_fused", bf16=True,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
         logging_steps=5, save_strategy="no", report_to=[], seed=a.seed, data_seed=a.seed,
         dataloader_num_workers=0, remove_unused_columns=False, disable_tqdm=True)

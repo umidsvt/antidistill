@@ -31,6 +31,25 @@ from kk_pilot import INSTRUCTION, parse_labels  # noqa: E402
 from rg_common import cell_accuracy, correct as rg_correct, parse as rg_parse  # noqa: E402
 
 MODEL = "mistralai/Ministral-3-3B-Reasoning-2512"
+# m8 §53: other small reasoning models, through their Hugging Face chat templates; they think between <think> and
+# </think>. System turn and sampling as each model card recommends (top_k None: not set).
+HF_MODELS = {
+    "HuggingFaceTB/SmolLM3-3B": {"system": "/think", "temperature": 0.6, "top_p": 0.95, "top_k": None},
+    "Qwen/Qwen3-4B-Thinking-2507": {"system": None, "temperature": 0.6, "top_p": 0.95, "top_k": 20},
+    "microsoft/Phi-4-mini-reasoning": {"system": "Your name is Phi, an AI math expert developed by Microsoft.",
+                                       "temperature": 0.8, "top_p": 0.95, "top_k": None},
+}
+
+
+def hf_prompt(tok, model: str, user: str) -> str:
+    """The chat-template prompt of an HF_MODELS model; it may already open the thinking (Qwen3 thinking models)."""
+    sys_text = HF_MODELS[model]["system"]
+    msgs = ([{"role": "system", "content": sys_text}] if sys_text else []) + [{"role": "user", "content": user}]
+    return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+
+
+def opens_think(prompt: str) -> bool:
+    return prompt.rstrip().endswith("<think>")
 
 
 def system_message(model: str) -> dict:
@@ -49,11 +68,12 @@ def user_text(task: str, row: dict) -> str:
 
 
 def answer_part(text: str) -> str | None:
-    """After the last [/THINK]; the whole reply if it never opens [THINK] (an answers-only student, m8 §42 fix);
-    None if the thinking opens and never closes."""
-    if "[/THINK]" in text:
-        return text.rsplit("[/THINK]", 1)[1]
-    return None if "[THINK]" in text else text
+    """After the last [/THINK] (or </think>, m8 §53); the whole reply if it never opens the thinking (an answers-only
+    student, m8 §42 fix); None if the thinking opens and never closes."""
+    for close in ("[/THINK]", "</think>"):
+        if close in text:
+            return text.rsplit(close, 1)[1]
+    return None if ("[THINK]" in text or "<think>" in text) else text
 
 
 def score(task: str, row: dict, text: str):
@@ -80,8 +100,8 @@ def main() -> None:
     ap.add_argument("--adapter", default="")
     ap.add_argument("--k", type=int, default=1)
     ap.add_argument("--max-tokens", type=int, default=16384)
-    ap.add_argument("--temperature", type=float, default=0.7)
-    ap.add_argument("--top-p", type=float, default=0.95)
+    ap.add_argument("--temperature", type=float, default=None, help="default: 0.7 (Ministral) or the model card's")
+    ap.add_argument("--top-p", type=float, default=None)
     ap.add_argument("--seed", type=int, default=123)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--budgets", default="4096,8192", help="also report these smaller token budgets")
@@ -93,19 +113,35 @@ def main() -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kw = dict(enable_lora=True, max_lora_rank=128) if a.adapter else {}
-    llm = LLM(model=a.model, tokenizer_mode="mistral", config_format="mistral", load_format="mistral",
-              max_model_len=a.max_tokens + 2048, gpu_memory_utilization=0.88, limit_mm_per_prompt={"image": 0},
-              seed=a.seed, **kw)
+    hf = a.model in HF_MODELS
+    card = HF_MODELS.get(a.model, {"temperature": 0.7, "top_p": 0.95, "top_k": None})
+    a.temperature = card["temperature"] if a.temperature is None else a.temperature
+    a.top_p = card["top_p"] if a.top_p is None else a.top_p
+    if hf:
+        llm = LLM(model=a.model, dtype="bfloat16", max_model_len=a.max_tokens + 2048, gpu_memory_utilization=0.88,
+                  seed=a.seed, **kw)
+    else:
+        llm = LLM(model=a.model, tokenizer_mode="mistral", config_format="mistral", load_format="mistral",
+                  max_model_len=a.max_tokens + 2048, gpu_memory_utilization=0.88, limit_mm_per_prompt={"image": 0},
+                  seed=a.seed, **kw)
     lora = None
     if a.adapter:
         from vllm.lora.request import LoRARequest
         lora = LoRARequest("student", 1, a.adapter)
-    system = system_message(a.model)
-    convs = [[system, {"role": "user", "content": user_text(a.task, r)}] for r in rows]
+    extra = {"top_k": card["top_k"]} if card.get("top_k") else {}
     sp = SamplingParams(n=a.k, temperature=a.temperature, top_p=a.top_p, max_tokens=a.max_tokens, seed=a.seed,
-                        skip_special_tokens=False)
+                        skip_special_tokens=False, **extra)
     t0 = time.time()
-    outs = llm.chat(convs, sp, lora_request=lora)
+    prefix = ""
+    if hf:   # the stored text always starts with <think> when the prompt opened it, so later scripts see one form
+        tok = llm.get_tokenizer()
+        prompts = [hf_prompt(tok, a.model, user_text(a.task, r)) for r in rows]
+        prefix = "<think>\n" if opens_think(prompts[0]) else ""
+        outs = llm.generate(prompts, sp, lora_request=lora)
+    else:
+        system = system_message(a.model)
+        convs = [[system, {"role": "user", "content": user_text(a.task, r)}] for r in rows]
+        outs = llm.chat(convs, sp, lora_request=lora)
     budgets = [int(x) for x in a.budgets.split(",") if x] + [a.max_tokens]
     group = (lambda r: str(r["n_people"])) if a.task == "kk" else (lambda r: str(r.get("level", "all")))
     per = defaultdict(lambda: defaultdict(float))
@@ -113,14 +149,15 @@ def main() -> None:
         for r, o in zip(rows, outs):
             recs = []
             for c in o.outputs:
-                parsed, ok, cells = score(a.task, r, c.text)
+                text = prefix + c.text
+                parsed, ok, cells = score(a.task, r, text)
                 n_tok = len(c.token_ids)
                 s = per[group(r)]
                 s["tries"] += 1; s["readable"] += parsed is not None; s["cells"] += cells
-                s["thinking closed"] += "[/THINK]" in c.text; s["tokens"] += n_tok
+                s["thinking closed"] += "[/THINK]" in text or "</think>" in text; s["tokens"] += n_tok
                 for b in budgets:
                     s[f"correct@{b}"] += ok and n_tok <= b and c.finish_reason == "stop"
-                recs.append({"text": c.text, "parsed": parsed, "correct": ok, "tokens": n_tok,
+                recs.append({"text": text, "parsed": parsed, "correct": ok, "tokens": n_tok,
                              "finish_reason": c.finish_reason})
             per[group(r)]["puzzles"] += 1
             per[group(r)]["solved once"] += any(x["correct"] for x in recs)
