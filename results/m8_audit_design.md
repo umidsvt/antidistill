@@ -4189,6 +4189,20 @@ Gap rule (launcher, seed-paired): programs **48.7** (44.0 to 53.4), knights **25
 **10.9** (4.3 to 17.5): all three pass, so tries and self-training run on all three. B1 so far: knights 13.4 / 10.9
 (s124 / s125), programs 7.0 (s123): as for Ministral, answers-only fine-tuning stops the reasoning (74 and 15 tokens).
 
+**B1 complete:** programs 7.0 / 7.1 / 7.6, knights 13.8 / 13.4 / 10.9, cryptarithms 0.1 / 0.1 / 0.1 (summary files).
+**Sets (seed 123 tries, 4 per problem):** STaR programs 1,386 kept (1,346 right), SelfMaj programs 1,998 (991 right:
+Phi-4-mini's own majority output is right on half the training programs, against 1,810 of 1,997 for Ministral);
+STaR knights 1,305 (1,227 right), SelfMaj knights 1,693 (1,143 right); STaR cryptarithms 1,392 (1,391 right).
+**Failure and fix (2026-12-12 19:20 to 2026-12-13 05:58).** All 18 STaR and SelfMaj trainings ran out of GPU memory
+(twice each): with Phi-4-mini's 200,064-token vocabulary, the logits of a 17,408-token example take 14 GB in fp32.
+`reason_sft.py` now computes the same loss with the vocabulary projection in checkpointed chunks of 1,024 positions
+(chat-template models only; the sum of the token losses divided by the number of target tokens in the accumulated
+batch, as transformers 5.22 does). Checked on GPU 0 with Phi-4-mini and LoRA on a 1,715-token example: loss
+0.28732216 both ways; gradient of a LoRA matrix differs by 1.44% from the default, against 1.46% between two runs of
+the default itself (bf16 backward noise); the longest knights SelfMaj example (16,674 tokens) peaks at 15.4 GiB. The
+U and B1 students (shorter sets) were trained with the default loss; the two are the same computation. Relaunched
+2026-12-13 09:56; the 18 trainings restart, everything earlier is reused.
+
 ## 54. Anti-distillation defenses on the new tasks (designed 2026-12-10, before any run; the user: "I think we can run different defences (ads, etc) and show how much they protect in these new set ups, maybe you can leave 1 gpu free just in case. You can use 7 gpus.")
 
 **Why.** The paper bounds what an answer-preserving defense can protect (U − max(R, F̂)) but shows no defense on the
@@ -4289,6 +4303,14 @@ untrained student the defended text still teaches a little (+5 to +14 points; Qw
 defenses cannot protect more than the bound: with them, the attacker's best student is the open model (programs) or
 the answers-only attacker (knights), exactly the floor of §49/§45. Released text: summaries 7.5% (knights) and 10%
 (programs) of the teacher's length, rewrites 25% (programs) and 46% (knights).
+
+**ADS on programs: complete (2026-12-12 21:23; `outputs/defense/prog/ads/`, `outputs/defense/prog/students/ads_*`).**
+At λ = 0.02 the teacher's 2,000 training solutions are right on 1,819 (undefended 1,828), finished 1,997, 2,359 tokens
+on average (undefended 2,439); 40.3 h on GPUs 0–3. Defended students: Llama 65.8 / 64.5 / 65.2 (**65.2**, 63.6 to
+66.8), Qwen 70.4 / 71.9 / 68.6 (**70.3**, 66.2 to 74.4), against U 65.2 and 71.2. **Protection U − max(D, R, F̂) = 0.0
+(−0.7 to 0.7) and 0.9 (−0.3 to 2.2) points**, 0% and 2% of the bound (44.4 / 49.5). At the strongest setting that
+keeps the teacher's answers (≤ 5 points of accuracy), ADS protects nothing measurable on programs; at λ 0.05 it costs
+the teacher 18 points.
 
 ## Sources
 

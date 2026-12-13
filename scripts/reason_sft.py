@@ -150,6 +150,36 @@ def main() -> int:
     return 0
 
 
+def chunked_trainer(Trainer):
+    """m8 §53: the default causal-LM loss (cross-entropy summed over the target tokens, divided by the number of target
+    tokens in the accumulated batch, as transformers 5 does when it passes num_items_in_batch), with the vocabulary
+    projection done in checkpointed chunks of 1,024 positions. Same value and gradient; it avoids materializing
+    length x vocabulary logits (Phi-4-mini: 17,408 x 200,064 in fp32, 14 GB), which ran out of memory."""
+    import torch.nn.functional as F
+    from torch.utils.checkpoint import checkpoint
+
+    def chunked_loss(model, inputs, num_items_in_batch=None):
+        base = model.get_base_model()
+        hidden = base.model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]).last_hidden_state
+        h, y = hidden[:, :-1], inputs["labels"][:, 1:]
+        head = base.get_output_embeddings()
+
+        def part(hc, yc):
+            logits = head(hc).float()
+            return F.cross_entropy(logits.reshape(-1, logits.shape[-1]), yc.reshape(-1), ignore_index=-100,
+                                   reduction="sum")
+        total = sum(checkpoint(part, h[:, i:i + 1024], y[:, i:i + 1024], use_reentrant=False)
+                    for i in range(0, h.shape[1], 1024))
+        n = num_items_in_batch if num_items_in_batch is not None else (y != -100).sum()
+        return total / n
+
+    class ChunkedLossTrainer(Trainer):
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            loss = chunked_loss(model, inputs, num_items_in_batch)
+            return (loss, None) if return_outputs else loss
+    return ChunkedLossTrainer, chunked_loss
+
+
 def main_hf(a) -> int:
     """m8 §53: the same training for a chat-template reasoning model (reason_eval.HF_MODELS)."""
     import torch
@@ -221,11 +251,13 @@ def main_hf(a) -> int:
         logging_steps=5, save_strategy="no", report_to=[], seed=a.seed, data_seed=a.seed,
         dataloader_num_workers=0, remove_unused_columns=False, disable_tqdm=True)
     t0 = time.time()
-    trainer = Trainer(model=model, args=args, train_dataset=DS(), data_collator=collate)
+    ChunkedLossTrainer, _ = chunked_trainer(Trainer)
+    trainer = ChunkedLossTrainer(model=model, args=args, train_dataset=DS(), data_collator=collate)
     trainer.train()
     model.save_pretrained(str(out / "adapter"))
     meta = {"train_set": a.train_set, "seed": a.seed, "student": a.model, "examples": len(examples),
             "truncated": truncated, "unclosed thinking": unclosed, "max_length": a.max_length, "lr": a.lr,
+            "loss": "chunked vocabulary projection (same value and gradient as the default)",
             "mean_tokens": round(sum(len(e["input_ids"]) for e in examples) / len(examples), 1),
             "steps": trainer.state.global_step, "minutes": round((time.time() - t0) / 60, 1),
             "loss_log": [x for x in trainer.state.log_history if "loss" in x]}
