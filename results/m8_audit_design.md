@@ -4203,6 +4203,45 @@ the default itself (bf16 backward noise); the longest knights SelfMaj example (1
 U and B1 students (shorter sets) were trained with the default loss; the two are the same computation. Relaunched
 2026-12-13 09:56; the 18 trainings restart, everything earlier is reused.
 
+**Addition (2026-12-14, before the run; the user: "you can queue it"): the one-hidden-person probe for Phi-4-mini.**
+Interim self-training results (2026-12-13) differ from Ministral's: Phi-4-mini recovers 5% (own majority, 2 seeds)
+and 18% (teacher's answers) of its program gap and 32% / 37% on knights, where Ministral recovered 70–87%. Whether
+it can take the first step is unmeasured; for Ministral it was 99.1% (§40). The same probe: `reason_eval.py --task kk
+--puzzles data/kk/probe_m1_300.jsonl` (300 puzzles, one person hidden, the others' labels given), seed 123, 16,384
+tokens, Phi-4-mini's chat template and sampling; read-out: readable share and the hidden person right among readable
+replies (as `kk_hidden_acc.py`, on the text after `</think>`), with Ministral's 99.1% / 76.3% readable beside it. One
+GPU, about an hour; output `outputs/reasoning2/phi4mr/step_kk_s123/`.
+
+**Result of the probe (2026-12-14 00:13–01:10, GPU 0; `outputs/reasoning2/phi4mr/step_kk_s123/hidden.json`).**
+Phi-4-mini: thinking closed 99.7%, readable 91.7%, **the hidden person right on 98.2% of readable replies** (90.0% of
+all). Ministral, scored the same way: 76.3% readable, 99.1%. Phi-4-mini takes the first step as well as Ministral.
+
+**Build result (complete 2026-12-14 10:51; per-problem files; a reply counts only if it finished within the budget;
+means of seeds 123–125, intervals seed-paired).**
+
+| Phi-4-mini, 16,384 tokens | Programs | Knights | Cryptarithms |
+|---|---|---|---|
+| I0 | 35.8 | 45.5 | 53.5 |
+| U (gap) | 84.5 (48.7) | 70.9 (25.5) | 64.4 (10.9) |
+| B1 (answers only) | 7.2 | 12.7 | 0.1 |
+| SelfMaj (own majority) | 38.2 (37.5 / 39.1 / 38.1): **5%** (−3 to 13) | 54.6: **35%** (17 to 54) | 51.5: **−18%** (−56 to 20) |
+| STaR (teacher's answers) | 44.6 (43.9 / 45.4 / 44.5): **18%** (12 to 25) | 55.0: **37%** (30 to 45) | 54.2: **6%** (−16 to 27) |
+| STaR − SelfMaj | **+6.4** (6.2 to 6.5) | +0.4 (−4.5 to 5.4) | +2.7 (−0.1 to 5.4) |
+| U − max(SelfMaj, STaR, B1) at 16,384 / 8,192 / 4,096 | **39.9** / 41.5 / 52.2 | **15.4** / 19.9 / 35.3 | **10.2** / 20.1 / 33.8 |
+
+Mean reply length: U 2,357 / 4,609 / 8,155 tokens against I0 4,846 / 6,801 / 10,795; self-training leaves it unchanged.
+U's gain is not only shorter reasoning: on programs at 8,192 tokens I0 is 34.3 and U 84.5.
+
+**Reading.** Ministral's result (§42, §49) does not hold for Phi-4-mini. Both take the first step (98–99%), but
+self-training on its own attempts recovers 5–35% of Phi-4-mini's gap without the teacher (Ministral 70–87%), and
+filtering by the teacher's answers 6–37% (Ministral 75–85%). The teacher's answers add 6.4 points on programs (an
+interval above zero) and nothing measurable on knights and cryptarithms. Its own majority answer is right on 50% of
+the training programs and 68% of the knights puzzles kept (Ministral 91% and 83%), but even the attempts that reach
+the teacher's answer (97% right) teach it little. So for Phi-4-mini 60–94% of the gap is left to protect at 16,384
+tokens (10–40 points), against 3–4 points for Ministral. The answers still teach little in either case; what differs
+between the two reasoning students is how much they learn from their own attempts. **Paper:** finding (3) becomes
+student-dependent; the protectable range for reasoning students is 3–40 points at 16,384 tokens.
+
 ## 54. Anti-distillation defenses on the new tasks (designed 2026-12-10, before any run; the user: "I think we can run different defences (ads, etc) and show how much they protect in these new set ups, maybe you can leave 1 gpu free just in case. You can use 7 gpus.")
 
 **Why.** The paper bounds what an answer-preserving defense can protect (U − max(R, F̂)) but shows no defense on the
