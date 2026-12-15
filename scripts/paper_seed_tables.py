@@ -84,7 +84,21 @@ COLUMNS["Programs, reasoning (16,384 tokens)"] = [
     ("self-training, own majority", lambda s: from_tries(f"reasoning/SelfMajp_prog_s{s}/test", 16384)),
     ("self-training, teacher's answers", lambda s: from_tries(f"reasoning/STaRp_prog_s{s}/test", 16384)),
     ("teacher's solutions (U)", lambda s: from_tries(f"reasoning/U_prog_s{s}/test", 16384))]
+# m8 §53: the second reasoning student, Phi-4-mini-reasoning (knights on the fresh test set)
+P4 = "reasoning2/phi4mr"
+for col, t in (("Programs, Phi-4-mini (16,384 tokens)", "prog"), ("Knights (fresh), Phi-4-mini (16,384 tokens)", "kk"),
+               ("Cryptarithms, Phi-4-mini (16,384 tokens)", "crypt")):
+    COLUMNS[col] = [(n, (lambda d: lambda s: from_tries(d.format(s=s), 16384))(d)) for n, d in (
+        ("untrained", f"{P4}/I0_{t}_s{{s}}"), ("answers only (B1)", f"{P4}/B1_{t}_s{{s}}/test"),
+        ("self-training, own majority", f"{P4}/SelfMaj_{t}_s{{s}}/test"),
+        ("self-training, teacher's answers", f"{P4}/STaR_{t}_s{{s}}/test"), ("teacher's solutions (U)", f"{P4}/U_{t}_s{{s}}/test"))]
 COMPARE = {
+    "Programs, Phi-4-mini (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
+                                             ("teacher's solutions (U)", "self-training, teacher's answers")],
+    "Knights (fresh), Phi-4-mini (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
+                                                    ("teacher's solutions (U)", "self-training, teacher's answers")],
+    "Cryptarithms, Phi-4-mini (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
+                                                 ("teacher's solutions (U)", "self-training, teacher's answers")],
     "Programs, Llama": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained")],
     "Programs, Qwen": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained")],
     "Programs, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
