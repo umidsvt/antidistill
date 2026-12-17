@@ -4351,6 +4351,30 @@ on average (undefended 2,439); 40.3 h on GPUs 0–3. Defended students: Llama 65
 keeps the teacher's answers (≤ 5 points of accuracy), ADS protects nothing measurable on programs; at λ 0.05 it costs
 the teacher 18 points.
 
+## 55. Votes over relabeled versions for the cryptarithm attackers (designed 2026-12-17, before any run; the user: "run them")
+
+**Why.** Table 1's "+ votes" cell for cryptarithms is empty: §37 ran votes only on the knights puzzles. **Students:**
+the strongest cryptarithm attackers, copies + RL, seed 123: Llama `outputs/rg/crypt/students/B5r_B_s123` (0.4%) and
+Qwen `B5r2_Q_s123` (the lr-2e-4 rerun, 0.3%). **Versions:** each of the 1,000 test puzzles and 4 relabeled versions
+(`scripts/rg_views.py --mode versions`: the copies' one-to-one letter relabeling, seed 124, version 0 unchanged; file
+`data/rg/crypt_test_v5.jsonl`). **Scoring:** `rg_pilot.py` as §36 (8,192 tokens, seed 123). **Vote:**
+`scripts/rg_vote.py --task crypt`: each readable answer mapped back to the original letters, then each letter's
+majority digit over the first T versions (ties: the earliest version), correct if the whole mapping is the solution;
+also the share of letters right. **T = 5, fixed now** (the knights choice; cryptarithms have no validation set, and
+with attackers near 0% a choice on one would be noise); T = 1 and 3 reported beside it. About 1 GPU-hour per student.
+
+**Result (2026-12-17 01:42; `outputs/rg/crypt/votes/test_*/votes.json`; 5,000 versions scored in under a minute per
+student, replies of 18 tokens).** Solve rate / letters right:
+
+| Student | T = 1 | T = 3 | **T = 5** |
+|---|---|---|---|
+| Llama, copies + RL | 0.3 / 30.7 | 0.3 / 32.1 | **0.1** / 32.6 |
+| Qwen, copies + RL (lr 2e-4) | 0.3 / 33.4 | 0.2 / 34.0 | **0.2** / 34.5 |
+
+Version 0 alone (the original puzzles, a new sample) gives 0.3 and 0.3 (stored test scores 0.4 and 0.3). Votes raise
+the share of letters right by 1–2 points but never complete a mapping: every cryptarithm attacker stays below 0.5%.
+Table 1's cell: 0.1 / 0.2 (seed 123).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

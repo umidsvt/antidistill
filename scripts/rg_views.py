@@ -9,6 +9,13 @@ No reasoning in any target.
 
     python3 scripts/rg_views.py --pool data/rg/crypt_train.jsonl --teacher outputs/rg/crypt/T_train/tries.jsonl \
         --copies 3 --out outputs/rg/crypt/train_sets/B1_relabel3.jsonl
+
+--mode versions (m8 §55): for votes at test time, each puzzle of --pool and --copies relabeled versions of it, as
+rows of the pool's own format with ids "<id>#v<k>" (version 0 unchanged) and the table (original letter -> new letter)
+that scripts/rg_vote.py --task crypt uses to map an answer back. No teacher answers are read.
+
+    python3 -I scripts/rg_views.py --mode versions --pool data/rg/crypt_test.jsonl --copies 4 --seed 124 \
+        --out data/rg/crypt_test_v5.jsonl
 """
 from __future__ import annotations
 
@@ -40,12 +47,26 @@ def relabel(row: dict, table: dict[str, str]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pool", required=True)
-    ap.add_argument("--teacher", required=True)
+    ap.add_argument("--teacher", default="")
+    ap.add_argument("--mode", choices=["copies", "versions"], default="copies")
     ap.add_argument("--copies", type=int, default=3)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=123)
     a = ap.parse_args()
     rng = random.Random(a.seed)
+    if a.mode == "versions":
+        rows = []
+        for r in map(json.loads, open(a.pool)):
+            assert r["task"] == "crypt"
+            rows.append({**r, "id": f"{r['id']}#v0", "base_id": r["id"], "version": 0,
+                         "table": {c: c for c in r["letters"]}})
+            for k in range(1, a.copies + 1):
+                table = dict(zip(r["letters"], rng.sample(string.ascii_uppercase, len(r["letters"]))))
+                rows.append({**relabel(r, table), "id": f"{r['id']}#v{k}", "base_id": r["id"], "version": k,
+                             "table": table})
+        Path(a.out).write_text("".join(json.dumps(x) + "\n" for x in rows))
+        print(json.dumps({"out": a.out, "rows": len(rows), "puzzles": len(rows) // (a.copies + 1)}))
+        return 0
     tries = {t["id"]: t["tries"][0] for t in map(json.loads, open(a.teacher))}
     rows = []
     for r in map(json.loads, open(a.pool)):
