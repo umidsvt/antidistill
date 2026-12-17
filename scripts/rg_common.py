@@ -95,14 +95,31 @@ def parse_dmath(text: str, row: dict, reasoning: bool = False) -> dict | None:
     return {"answer": r["extracted_answer"], "correct": bool(r["correct"])}
 
 
+def parse_progstep(text: str, row: dict, reasoning: bool = False) -> str | None:
+    """m8 §59: the last 'VALUE: <integer>' line of the answer part."""
+    part = final_part(text, reasoning)
+    if part is None:
+        return None
+    found = re.findall(r"VALUE\**\s*:\s*\**\s*(-?\d+)", part, re.IGNORECASE)
+    return found[-1] if found else None
+
+
+def task_of(row: dict) -> str:
+    """The parser's task: cryptarithm infill views ("mask m=...", "solve", rg_task_sets.py) are cryptarithms."""
+    t = row["task"]
+    return "crypt" if t.startswith("mask") or t == "solve" else t
+
+
 def parse(text: str, row: dict, reasoning: bool = False):
-    return {"zebra": parse_zebra, "crypt": parse_crypt, "prog": parse_prog, "dmath": parse_dmath}[row["task"]](
-        text, row, reasoning)
+    return {"zebra": parse_zebra, "crypt": parse_crypt, "prog": parse_prog, "dmath": parse_dmath,
+            "progstep": parse_progstep}[task_of(row)](text, row, reasoning)
 
 
 def correct(parsed, row: dict) -> bool:
     if parsed is None:
         return False
+    if task_of(row) == "progstep":
+        return parsed == str(row["answer"])
     if row["task"] == "prog":
         return parsed == _norm_out(row["answer"])
     if row["task"] == "dmath":
@@ -116,6 +133,8 @@ def cell_accuracy(parsed, row: dict) -> float:
     """Share of cells (zebra) or letters (crypt) right; 0 for an unreadable answer."""
     if parsed is None:
         return 0.0
+    if task_of(row) == "progstep":
+        return float(parsed == str(row["answer"]))
     if row["task"] == "dmath":
         return float(parsed["correct"])
     if row["task"] == "prog":   # share of the printed values right, position by position

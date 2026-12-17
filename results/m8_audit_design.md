@@ -4375,6 +4375,66 @@ Version 0 alone (the original puzzles, a new sample) gives 0.3 and 0.3 (stored t
 the share of letters right by 1–2 points but never complete a mapping: every cryptarithm attacker stays below 0.5%.
 Table 1's cell: 0.1 / 0.2 (seed 123).
 
+## 56. ADS on knights at smaller strengths (designed 2026-12-17, before any run; the user: "yes, run the knights ADS calibration")
+
+**Why.** Table 4 has no ADS students on knights: §23 calibrated λ ∈ {0.05, 0.1, 0.2, 0.4}, and the weakest, 0.05,
+cost the teacher 22 points (75 → 53 of 100), so no λ passed. On programs λ 0.02 passed (§54). **Runs:** the §23
+pipeline unchanged (`kk_defend.py gen`, knights path, the November proxy gradient
+`outputs/kk_defense/proxy_grad.pt`, batch 25, `--resume`, GPUs 0–3: teacher 0–2, proxies 3) at **λ = 0.01 and 0.02**
+on the same 100 calibration puzzles (`data/kk/calib.jsonl`); the November baseline (`standard_0`, 75 correct, same
+pipeline) is reused. **Rule (§23):** the largest λ in {0.01, 0.02, 0.05, 0.1, 0.2} whose correct count is at least 70
+(baseline − 5), with the strict checker. About 5 h per setting. If one qualifies, the 2,000 defended training solutions
+(about 95 h on GPUs 0–3, §23's estimate) and the 6 defended students need a separate go-ahead; if none does, Table 4
+says that every setting tried costs the teacher more than 5 points.
+
+**Result (2026-12-17; `outputs/kk_defense/calib/ads_<λ>/summary.json`, `choice_56.json`).** Correct of 100 calibration
+puzzles, strict checker (finished in parentheses): baseline 75 (85%); λ 0.01: 69 (87%); λ 0.02: 69 (86%); November's
+λ 0.05: 53, 0.1: 1, 0.2: 0 (0.4 not in the grid). **Verdict: no λ qualifies** (69 < 70, one puzzle short at both new
+settings), so no defended solutions or students are made, and Table 4 says every setting tried, λ 0.01 to 0.4, costs
+the teacher 6 points or more. Note for the reader of this record: with 100 calibration puzzles a 6-point drop is inside
+the baseline's own 95% interval (Wilson 65.7 to 82.5), so the 5-point rule cannot tell 69 from 75 apart; the verdict
+stands as the rule says. λ 0.01 took 306.7 min, 0.02 308.2 min, on GPUs 0–3.
+
+## 57. Seeds 124–125 for the single-seed attackers in Table 1 (designed 2026-12-17, before any run; the user: "I want the table uniform")
+
+**Why.** Table 1 marks single-seed cells (*): on cryptarithms §37 ran the attackers on seed 123 only; on programs
+§49's rule gave seeds 124–125 only to the best attacker on validation (B5). **Runs** (both students, seeds 124 and
+125, each exactly as its seed-123 run except the seed):
+- cryptarithms: B5 (RL from B1 of the same seed; `kk_grpo.py --reward exact --rg-teacher`, as §37), copies
+  (`kk_sft.py --plain-prompt` on `B1_relabel3.jsonl`; Llama the default lr 5e-4 as B1r_B_s123, Qwen lr 2e-4 as
+  B1r2_Q_s123, §39), copies + RL (RL from the copies adapter), and votes over the 5 relabeled versions of each test
+  puzzle with the copies + RL student (§55, T = 5);
+- programs: copies (`kk_sft.py --plain-prompt` on `B1_rename3.jsonl`, the default lr as B1r_*_s123) and copies + RL.
+All scored on the 1,000 test problems at 8,192 tokens (`rg_pilot.py`, the seed of the run). 12 RL runs, 8 SFT runs,
+24 scorings; about 40 GPU-hours on GPUs 4–6 (and 0–3 once the §56 calibration ends; GPU 7 left free).
+Table 1 then reports 3-seed means for every cell; no rule changes.
+
+## 58. Ministral on cryptarithms, seeds 124–125 for I0 and U (designed 2026-12-17, before any run; the user: "run the two seeds for Ministral on cryptarithms")
+
+**Why.** Figure 4 will show Ministral's cryptarithm row as measured (at 16,384 tokens its own attempts, 82.7% over
+three seeds, pass U, 76.8% on seed 123) instead of the gap-rule label; I0 and U exist for seed 123 only (§41–§42: the
+gap rule stopped the build). **Runs**, each as its seed-123 run with only the seed changed: I0 (`reason_eval.py --task
+crypt --puzzles data/rg/crypt_test.jsonl --max-tokens 16384`, temperature 0.7, top-p 0.95) and U (`reason_sft.py --task
+crypt --train-set outputs/rg/crypt/train_sets/U.jsonl`, lr 5e-4, 9,216 tokens; scored the same way), seeds 124 and 125.
+About 16 GPU-hours, single GPUs from 4–6 and 0–3 (GPU 7 left free). The share and the protectable amount are then
+3-seed values; the gap rule itself is unchanged and is reported beside them.
+
+## 59. The first step on cryptarithms and programs (designed 2026-12-17, before any run; the user: "run both, cryptarithms and programs")
+
+**Why.** Table 3 gives the first step (one unknown, all others given) only on knights. **Cryptarithms:** the existing
+probe (`data/rg/crypt_probe_m1.jsonl`, 300 puzzles, one letter hidden, §38) for Ministral and Phi-4-mini, as the
+knights probe (`reason_eval.py`, 16,384 tokens, seed 123); read-out with `rg_hidden_acc.py`: readable and the hidden
+letter right among readable replies (Table 2: Llama 12.2, Qwen 26.2, chance about 25). `rg_common.task_of` now maps
+the probe's task names ("mask m=1") to the cryptarithm parser (it raised KeyError before). **Programs:** a new probe
+(`scripts/prog_step_probe.py`, the first 300 test programs, seed 59001): each program executed with a tracer, one
+executed assignment line inside f drawn at random (the four initial assignments excluded), the program shown with that
+line marked and every variable's value before it, the question asking for the assigned variable's value after it
+(answer on a final "VALUE: <integer>" line; `rg_common.parse_progstep`). Checked: evaluating each marked line on its
+given values reproduces all 300 answers; lines use + (115), − (82), * (66), % (60), // (50). Run for all four
+students so that Section 5 can compare them: Llama and Qwen (`rg_pilot.py`, 8,192 tokens) and the two reasoning
+students (`reason_eval.py`, 16,384 tokens), seed 123, untrained; read-out: readable and right among readable. About
+5 GPU-hours.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
