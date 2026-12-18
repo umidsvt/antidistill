@@ -30,6 +30,8 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--limit", type=int, default=0, help="first N puzzles (smoke tests only)")
+    ap.add_argument("--save-text", action="store_true", help="m8 §61: store every try with its text, in the form "
+                    "scripts/reason_star_set.py reads, instead of the labels alone")
     a = ap.parse_args()
     from vllm import LLM, SamplingParams
     pool = [json.loads(line) for line in open(a.pool)]
@@ -52,7 +54,12 @@ def main() -> None:
             labels = [parse_labels(c.text, r["names"], reasoning=False) for c in o.outputs]
             n_read += sum(x is not None for x in labels)
             n_right += sum(x == list(r["solution"]) for x in labels)
-            f.write(json.dumps({"id": r["id"], "labels": labels}) + "\n")
+            if a.save_text:
+                f.write(json.dumps({"id": r["id"], "tries": [
+                    {"text": c.text, "parsed": x, "correct": x == list(r["solution"]), "tokens": len(c.token_ids),
+                     "finish_reason": c.finish_reason} for c, x in zip(o.outputs, labels)]}) + "\n")
+            else:
+                f.write(json.dumps({"id": r["id"], "labels": labels}) + "\n")
     n = len(pool) * a.k
     summary = {"puzzles": len(pool), "k": a.k, "temperature": a.temperature, "max_tokens": a.max_tokens, "seed": a.seed,
                "student": a.student, "readable": round(n_read / n, 4), "right": round(n_right / n, 4),

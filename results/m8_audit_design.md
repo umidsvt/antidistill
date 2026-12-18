@@ -4529,6 +4529,36 @@ STaR minus SelfMaj: +2.4 (1.2 to 3.5) Llama, +1.5 (1.0 to 2.1) Qwen. R minus STa
 round is not proposed. **Scope:** one round, one sampling temperature; RL from the untrained student is still not run
 on programs.
 
+## 61. Self-training of the instruction-tuned students on the puzzles and cryptarithms (designed 2026-12-18, before any run; the user said "yes" to: "run self-training for Llama and Qwen on the puzzles and cryptarithms, using up to 7 GPUs, to fill that row")
+
+**Why.** The paper's Table 1 has a self-training row with numbers on programs only (§60). On the puzzles the only such
+run used hints (B2, §25.2: 2.6%, seed 123); on cryptarithms none was run, because untrained students solve 0 of 3,000
+test replies. The row should hold measured numbers for every task.
+
+**Runs** (Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct; GPUs 0-6, one per job; `scripts/116_puzzle_selftrain.sh`):
+1. **Attempts:** the untrained student, 8 per training problem, temperature 0.8, top-p 0.95, seed 123. Knights: 2,048
+   tokens, as §25.3 and §31 (those runs stored only the labels, so they are repeated with `kk_sample.py --save-text`);
+   98.9-99.8% of the finished, readable replies of the untrained students are at most that long. Cryptarithms: the
+   1,510 problems with a readable teacher answer, 4,096 tokens (96.5% of Llama's and 99.6% of Qwen's finished, readable
+   replies at 8,192; about half of Llama's replies there run to the limit and have no answer).
+2. **STaR sets** (`reason_star_set.py --plain`): the first finished attempt that reaches the teacher's answer, no hints.
+3. **Students:** U's configuration (lr 5e-4, 3 epochs, effective batch 24), seeds 123-125, scored at 8,192 tokens:
+   knights on the fresh test set (`data/kk/fresh_test.jsonl`, as every knights number in Table 1), cryptarithms on their
+   test set.
+
+**Fixed now.** (a) Check: the knights attempts must reach the teacher's answer on about the recorded 117 (Llama) and
+209 (Qwen) of 1,712 puzzles (same seed and settings; unfinished replies included for this count). (b) A set with fewer
+than 24 examples (one optimizer batch) is not trained on; the table then says that the attempts do not reach the
+answers, with the count. (c) Read-out: accuracy per seed, the difference from untrained, seed-paired with 95% t
+intervals, the recovered share. If a self-trained student beats the strongest attacker of Table 1 (36.0, 28.6; 0.3,
+0.3), it becomes F-hat and every number that uses it changes. (d) A random assignment reaches the teacher's answer on
+2-3% of the puzzles in 8 attempts, so part of the kept knights attempts are lucky; the share with the right answer is
+reported. (e) The no-teacher control (own majority answer) is not run; it is proposed to the user only if a student
+gains at least 5 points over untrained with an interval above zero, because only then is there a gain to attribute.
+
+**Cost.** Sampling about 1 GPU-hour on knights and 5-10 on cryptarithms (Llama's long replies), 6 short knights
+trainings and 6 scorings of 5-15 minutes; cryptarithm trainings only if rule (b) allows.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
