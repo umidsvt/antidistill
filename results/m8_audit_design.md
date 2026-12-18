@@ -4478,6 +4478,36 @@ Ministral at 98% and 100%. (3) Open: self-training and RL from the untrained stu
 on programs (§49 ran B1, B5 and the copies). With single steps mostly right and 2.9-9.4% solved untrained, these could
 be stronger attackers there, so the 44-50 points left on programs are an upper bound that this attacker might lower.
 
+## 60. Self-training of the instruction-tuned students on programs (designed 2026-12-18, before any run; the user: "yes, start self-training for Llama and Qwen on programs you can use all gpus, just leave one gpu")
+
+**Why.** §59 found that untrained Llama and Qwen get 75% and 87% of single program steps right, and they solve 2.9% and
+9.4% of whole programs. Self-training on their own attempts, which has nothing to start from on the puzzles (§26), may
+therefore work on programs, and §49 never ran it. If it does, the 44.4 and 49.5 points reported as left to protect on
+programs are too high.
+
+**Runs** (Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct):
+1. **Attempts:** the untrained student, 8 per training program (2,000 programs, `data/prog/p3_train_part{1..4}.jsonl`),
+   temperature 0.8 (as §18 and §25), top-p 0.95, 8,192 tokens, seed 123 (`rg_pilot.py --k 8`).
+2. **Sets** (`reason_star_set.py --task prog --plain`, new flag: rows in the form `kk_sft.py` reads; only finished
+   replies count), over the 1,998 programs with a readable teacher answer, as for the reasoning students (§49, §53):
+   **STaR** keeps the first attempt that reaches the teacher's answer; **SelfMaj** the first attempt that reaches the
+   student's own majority answer (no teacher). Programs with no such attempt are counted and reported.
+3. **Students:** `kk_sft.py --plain-prompt` from the untrained student with U's configuration (lr 5e-4, 3 epochs,
+   effective batch 24), seeds 123-125, scored on the 1,000 test programs at 8,192 tokens (as every §49 student).
+12 trainings, 12 scorings, 8 sampling jobs: about 10-15 GPU-hours. GPUs 0-6, one per job; GPU 7 stays free
+(`scripts/115_prog_selftrain.sh`).
+
+**Read-out, fixed now.** Accuracy per seed; the difference from untrained and from R (the open model's solutions, 20.7
+and 21.7), seed-paired with 95% t intervals. Both students are reported whatever comes out. The best no-reasoning
+attacker becomes the best 3-seed mean among B5, STaR and SelfMaj (SelfMaj uses no teacher and counts as a generic
+baseline, as for the reasoning students), and what is left to protect is U - max(R, that). If neither passes R, the
+bound stays and the paper's sentence "We did not run self-training on programs" is replaced by the result; if one
+does, every programs number in the paper changes with it.
+
+**Not included** (each needs its own go-ahead): a second round (new attempts from the trained student), and RL from the
+untrained student. If STaR gains at least 5 points over untrained with an interval above zero for a student, a second
+round is the next question, because the attacker could then be iterated.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

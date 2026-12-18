@@ -32,6 +32,8 @@ def main() -> int:
     ap.add_argument("--pool", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--target", choices=["teacher", "majority"], default="teacher")
+    ap.add_argument("--plain", action="store_true", help="m8 §60: an instruction-tuned student's tries (rg_pilot.py); "
+                    "rows for kk_sft.py --plain-prompt (\"quiz\" = the question), and only finished replies count")
     a = ap.parse_args()
     if a.task == "kk":
         T = {k: v[0]["labels"] for k, v in load_tries(Path("outputs/kk_step2/gen"), "T").items()}
@@ -49,7 +51,7 @@ def main() -> int:
     tries = {}
     for f in a.tries:
         for t in map(json.loads, open(f)):
-            tries.setdefault(t["id"], []).extend(t["tries"])
+            tries.setdefault(t["id"], []).extend(x for x in t["tries"] if not a.plain or x["finish_reason"] == "stop")
     rows, answered, no_try, not_reached = [], 0, [], []
     for i, r in pool.items():
         if T.get(i) is None:
@@ -72,7 +74,7 @@ def main() -> int:
             not_reached.append(i)
             continue
         text = hit["text"].replace("[THINK]", "<think>", 1).replace("[/THINK]", "</think>")
-        q = {"quiz": r["quiz"], "names": r["names"]} if a.task == "kk" else {"question": r["question"]}
+        q = {"quiz": r["quiz"], "names": r["names"]} if a.task == "kk" else {"quiz" if a.plain else "question": r["question"]}
         rows.append({"id": i, **q, "text": text, "correct": is_right(hit["parsed"], r),
                      "agrees with the teacher": hit["parsed"] == T[i], "tokens": hit["tokens"]})
     out = Path(a.out)
