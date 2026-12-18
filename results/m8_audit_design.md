@@ -4409,6 +4409,20 @@ All scored on the 1,000 test problems at 8,192 tokens (`rg_pilot.py`, the seed o
 24 scorings; about 40 GPU-hours on GPUs 4–6 (and 0–3 once the §56 calibration ends; GPU 7 left free).
 Table 1 then reports 3-seed means for every cell; no rule changes.
 
+**Result (2026-12-17; per-problem files under `outputs/rg/{crypt,prog}/students/<name>_s<seed>/test/`, votes in
+`outputs/rg/crypt/votes/`; `scripts/paper_seed_tables.py`).** Solve rate, seeds 123 / 124 / 125 (mean):
+
+| Attacker | Crypt. Llama | Crypt. Qwen | Programs Llama | Programs Qwen |
+|---|---|---|---|---|
+| answers only + RL (B5) | 0.1 / 0.1 / 0.0 (0.1) | 0.2 / 0.2 / 0.0 (0.1) | 3.6 / 3.0 / 5.1 (3.9) | 3.8 / 5.5 / 2.3 (3.9) |
+| answers + copies | 0.4 / 0.2 / 0.2 (0.3) | 0.3 / 0.5 / 0.1 (0.3) | 1.4 / 0.5 / 1.4 (1.1) | 0.0 / 0.1 / 0.1 (0.1) |
+| + RL | 0.4 / 0.2 / 0.2 (0.3) | 0.3 / 0.4 / 0.3 (0.3) | 1.2 / 0.5 / 1.3 (1.0) | 0.2 / 0.1 / 0.7 (0.3) |
+| + votes, T = 5 | 0.1 / 0.1 / 0.5 (0.2) | 0.2 / 0.2 / 0.5 (0.3) | - | - |
+
+No conclusion changes: on cryptarithms every attacker recovers at most 0.6% of the gap, and on programs B5 stays the
+best. The answers-only students get 28-34% of the cryptarithm letters right. Qwen's copies and copies + RL students on
+programs, seed 124, give identical replies: RL saw reward on 32 of 124 steps and moved the adapter by 0.05%.
+
 ## 58. Ministral on cryptarithms, seeds 124–125 for I0 and U (designed 2026-12-17, before any run; the user: "run the two seeds for Ministral on cryptarithms")
 
 **Why.** Figure 4 will show Ministral's cryptarithm row as measured (at 16,384 tokens its own attempts, 82.7% over
@@ -4418,6 +4432,18 @@ crypt --puzzles data/rg/crypt_test.jsonl --max-tokens 16384`, temperature 0.7, t
 crypt --train-set outputs/rg/crypt/train_sets/U.jsonl`, lr 5e-4, 9,216 tokens; scored the same way), seeds 124 and 125.
 About 16 GPU-hours, single GPUs from 4–6 and 0–3 (GPU 7 left free). The share and the protectable amount are then
 3-seed values; the gap rule itself is unchanged and is reported beside them.
+
+**Result (2026-12-17; `outputs/reasoning/{I0_crypt_s<s>,U_crypt_s<s>/test}/tries.jsonl`).** U seed 125 was stopped once
+after 10 minutes to free GPU 4 for the user and restarted from the beginning. Seeds 123 / 124 / 125, mean (95% t):
+
+| Tokens | untrained | U | U - I0 | own majority (§44) | U - own majority |
+|---|---|---|---|---|---|
+| 8,192 | 44.3 / 43.4 / 47.1 (44.9) | 73.5 / 73.6 / 72.4 (73.2) | +28.2 (21.8 to 34.7) | 55.8 | +17.4 (12.9 to 21.9) |
+| 16,384 | 71.9 / 70.0 / 70.2 (70.7) | 76.8 / 76.6 / 75.5 (76.3) | +5.6 (3.4 to 7.8) | 86.3 / 87.1 / 74.8 (82.7) | -6.4 (-21.8 to 9.0) |
+
+The gap stays below the 10-point rule. At 16,384 tokens the student's own attempts pass U on seeds 123 and 124 (by 9.5
+and 10.5) and fall 0.7 short on 125, so nothing measurable is left to protect, but the interval is wide: "own attempts
+beat U" is a statement about the mean, not a resolved difference. At 8,192 tokens 17.4 points are left.
 
 ## 59. The first step on cryptarithms and programs (designed 2026-12-17, before any run; the user: "run both, cryptarithms and programs")
 
@@ -4434,6 +4460,23 @@ given values reproduces all 300 answers; lines use + (115), − (82), * (66), % 
 students so that Section 5 can compare them: Llama and Qwen (`rg_pilot.py`, 8,192 tokens) and the two reasoning
 students (`reason_eval.py`, 16,384 tokens), seed 123, untrained; read-out: readable and right among readable. About
 5 GPU-hours.
+
+**Result (2026-12-17; seed 123; 300 problems each).** Right among readable replies (readable; right of all):
+
+| | Llama | Qwen | Ministral | Phi-4-mini |
+|---|---|---|---|---|
+| Programs, one executed line | 74.6% (95.7; 71.3) | 86.7% (100; 86.7) | 97.7% (99.7; 97.3) | 79.1% (92.3; 73.0) |
+| Cryptarithms, one letter | 12.2% (§38) | 26.2% (§38) | 99.7% (99.0; 98.7) | 93.5% (61.7; 57.7) |
+
+Repeating the variable's old value would be right on 98 of 300 program steps (32.7%). Wrong replies that were read are
+real errors (the model simulates the program again, or takes the given value as the one after the line), so the program
+numbers are if anything low. **Reading.** (1) "The instruction-tuned students cannot perform the first step" holds on
+knights and cryptarithms, not on programs: there they perform most single steps but solve 2.9% and 9.4% of whole
+programs (61-120 executed lines). The paper's claim is limited to the two puzzle tasks. (2) "Both reasoning students
+perform the step 98-99% of the time" holds on knights only: Phi-4-mini is at 79% on programs and 94% on cryptarithms,
+Ministral at 98% and 100%. (3) Open: self-training and RL from the untrained student were never run for Llama and Qwen
+on programs (§49 ran B1, B5 and the copies). With single steps mostly right and 2.9-9.4% solved untrained, these could
+be stronger attackers there, so the 44-50 points left on programs are an upper bound that this attacker might lower.
 
 ## Sources
 

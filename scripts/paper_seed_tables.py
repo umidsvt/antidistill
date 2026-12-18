@@ -69,8 +69,14 @@ FRESH = {
                       for n, c in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"), ("answers + copies", "COP"),
                                    ("+ RL", "COPRL"), ("+ votes", "VOTES"), ("teacher's solutions (U)", "U"))],
 }
-# m8 §44: the reasoning student's cryptarithm self-training (its untrained and U students exist for seed 123 only)
+# m8 §57: the cryptarithm attackers on three seeds (Qwen's copies at lr 2e-4: B1r2, B5r2)
+for col, m, c, r in (("Cryptarithms, Llama", "B", "B1r", "B5r"), ("Cryptarithms, Qwen", "Q", "B1r2", "B5r2")):
+    COLUMNS[col][2:2] = [(n, (lambda d, m: lambda s: from_tries(f"rg/crypt/students/{d}_{m}_s{s}/test"))(d, m))
+                         for n, d in (("+ RL (B5)", "B5"), ("answers + copies", c), ("+ RL", r))]
+# m8 §44, §58: the reasoning student on cryptarithms
 COLUMNS["Cryptarithms, reasoning (16,384 tokens)"] = [
+    ("untrained", lambda s: from_tries(f"reasoning/I0_crypt_s{s}", 16384)),
+    ("teacher's solutions (U)", lambda s: from_tries(f"reasoning/U_crypt_s{s}/test", 16384)),
     ("self-training, own majority", lambda s: from_tries(f"reasoning/SelfMajc_crypt_s{s}/test", 16384)),
     ("self-training, teacher's answers", lambda s: from_tries(f"reasoning/STaRc_crypt_s{s}/test", 16384))]
 # m8 §49: program-output prediction (1,000 test programs; R = writer C, Qwen2.5-7B-Instruct, the better open writer)
@@ -78,6 +84,7 @@ G = "rg/prog/students"
 for col, m in (("Programs, Llama", "B"), ("Programs, Qwen", "Q")):
     COLUMNS[col] = [(n, (lambda d, m: lambda s: from_tries(f"{G}/{d}_{m}_s{s}/test"))(d, m))
                     for n, d in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"),
+                                 ("answers + copies", "B1r"), ("+ RL", "B5r"),   # m8 §57
                                  ("open model's solutions (R)", "WC"), ("teacher's solutions (U)", "U"))]
 COLUMNS["Programs, reasoning (16,384 tokens)"] = [
     ("untrained", lambda s: from_tries(f"reasoning/I0_prog_s{s}", 16384)),
@@ -110,7 +117,9 @@ COMPARE = {
                                            ("answers only (B1)", "untrained")],
     "Cryptarithms, Llama": [("teacher's solutions (U)", "answers only (B1)")],
     "Cryptarithms, Qwen": [("teacher's solutions (U)", "answers only (B1)")],
-    "Cryptarithms, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority")],
+    "Cryptarithms, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
+                                                ("teacher's solutions (U)", "untrained"),
+                                                ("teacher's solutions (U)", "self-training, own majority")],
 }
 
 
@@ -122,6 +131,9 @@ def tci(xs):
 
 def main() -> None:
     import sys
+    for m, r in (("Llama", "B5r_B"), ("Qwen", "B5r2_Q")):   # m8 §55, §57: votes over 5 relabeled versions (rg_vote.py)
+        xs = [100 * json.load(open(ROOT / f"rg/crypt/votes/test_{r}_s{s}/votes.json"))["5"]["solve_rate"] for s in SEEDS]
+        print(f"Cryptarithms, {m}, copies + RL + votes (T = 5): {' / '.join(f'{x:.1f}' for x in xs)} mean {tci(xs)[0]:.2f}")
     fresh = sys.argv[1:] == ["fresh"]
     cols = {**COLUMNS, **FRESH} if fresh else COLUMNS
     rng = random.Random(0)
