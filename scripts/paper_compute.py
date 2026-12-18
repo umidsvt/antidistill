@@ -20,6 +20,7 @@ FAMILY = [("phase0/teacher32b_math_r", "GSM8K/MATH: 32B teacher, extra samples (
           ("task_check/prog", "Programs: teacher and pilots", 1), ("rg/prog", "Programs: students", 1),
           ("defense", "Defenses on the new tasks", 1), ("kk_defense", "Defenses on the new tasks", 1),
           ("kk_open", "Knights: open writers' solutions, students", 1),
+          ("kk_selftrain", "Knights: self-training without hints (§61)", 1),
           ("rg", "Cryptarithms: students", 1), ("reasoning2", "Second reasoning student, Phi-4-mini", 1),
           ("reasoning", "Reasoning student, Ministral", 1)]
 

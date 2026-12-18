@@ -4559,6 +4559,36 @@ gains at least 5 points over untrained with an interval above zero, because only
 **Cost.** Sampling about 1 GPU-hour on knights and 5-10 on cryptarithms (Llama's long replies), 6 short knights
 trainings and 6 scorings of 5-15 minutes; cryptarithm trainings only if rule (b) allows.
 
+**Result (run 2026-12-18, 12:41-13:57, GPUs 0-6, no failures; all numbers recomputed from the stored per-problem files,
+`scripts/paper_seed_tables.py fresh`).**
+
+Attempts and sets (8 per problem; only finished attempts are kept):
+
+| task | student | problems with a teacher answer | reached | kept with the right answer |
+|---|---|---|---|---|
+| knights | Llama | 1,712 | 110 (6.4%) | 102 |
+| knights | Qwen | 1,712 | 202 (11.8%) | 187 |
+| cryptarithms | Llama | 1,510 | 1 | 1 |
+| cryptarithms | Qwen | 1,510 | 4 | 4 |
+
+Students, knights, fresh test set (%, seeds 123 / 124 / 125):
+
+| student | self-training | mean (95% t) | untrained | difference, seed-paired (95% t) | bootstrap over puzzles | recovered share |
+|---|---|---|---|---|---|---|
+| Llama | 0.9 / 2.1 / 0.7 | 1.2 (-0.6 to 3.1) | 0.6 | +0.6 (-2.1 to 3.4) | 0.2 to 1.1 | 1% |
+| Qwen | 2.6 / 4.4 / 3.4 | 3.5 (1.2 to 5.7) | 1.5 | +1.9 (-0.8 to 4.7) | 1.2 to 2.7 | 3% |
+
+- **Rule (a):** 110 and 202 against the recorded 117 and 209: the same level (sampling on a GPU is not exactly
+  repeatable). The paper now gives 110 and 202, the attempts the students were trained on.
+- **Rule (b):** both cryptarithm sets are below 24 examples, so no cryptarithm student was trained; the table says so.
+- **Rule (c):** no self-trained student beats Table 1's strongest attacker (36.0, 28.6), so F-hat and every number that
+  uses it stay. Answers-only fine-tuning solves more than self-training: +14.8 (9.8 to 19.7) for Llama, +8.5 (-2.4 to
+  19.5 over seeds; 7.0 to 10.0 over puzzles) for Qwen.
+- **Rule (d):** 93% of the kept attempts have the right answer (102 of 110, 187 of 202). Chance level, measured: the same
+  attempts compared with another puzzle's teacher answer (same number of people, 200 shuffles) match on 2.0% (Llama)
+  and 2.3% (Qwen) of the puzzles, so about a third of Llama's kept attempts and a fifth of Qwen's may be lucky.
+- **Rule (e):** both gains are below 5 points with intervals that include zero, so the no-teacher control is not proposed.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

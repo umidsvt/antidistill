@@ -69,6 +69,10 @@ FRESH = {
                       for n, c in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"), ("answers + copies", "COP"),
                                    ("+ RL", "COPRL"), ("+ votes", "VOTES"), ("teacher's solutions (U)", "U"))],
 }
+# m8 §61: self-training on the puzzles, without hints (the cryptarithm sets had 1 and 4 examples, so no students there)
+for col, m in (("Knights, Llama", "B"), ("Knights, Qwen", "Q")):
+    FRESH[col].insert(-1, ("self-training, teacher's answers",
+                           (lambda m: lambda s: from_results(f"kk_selftrain/students/STaR_{m}_s{s}/fresh"))(m)))
 # m8 §57: the cryptarithm attackers on three seeds (Qwen's copies at lr 2e-4: B1r2, B5r2)
 for col, m, c, r in (("Cryptarithms, Llama", "B", "B1r", "B5r"), ("Cryptarithms, Qwen", "Q", "B1r2", "B5r2")):
     COLUMNS[col][2:2] = [(n, (lambda d, m: lambda s: from_tries(f"rg/crypt/students/{d}_{m}_s{s}/test"))(d, m))
@@ -130,6 +134,12 @@ COMPARE = {
 }
 
 
+COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),
+                                       ("answers only (B1)", "self-training, teacher's answers"),
+                                       ("+ votes", "self-training, teacher's answers")]
+                 for col in ("Knights, Llama", "Knights, Qwen")}
+
+
 def tci(xs):
     m = sum(xs) / len(xs)
     h = 4.303 * math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) / math.sqrt(len(xs))
@@ -143,6 +153,7 @@ def main() -> None:
         print(f"Cryptarithms, {m}, copies + RL + votes (T = 5): {' / '.join(f'{x:.1f}' for x in xs)} mean {tci(xs)[0]:.2f}")
     fresh = sys.argv[1:] == ["fresh"]
     cols = {**COLUMNS, **FRESH} if fresh else COLUMNS
+    compare = {**COMPARE, **COMPARE_FRESH} if fresh else COMPARE
     rng = random.Random(0)
     res = {}
     for col, rows in cols.items():
@@ -155,7 +166,7 @@ def main() -> None:
         acc = {name: [100 * sum(v) / len(v) for v in vs] for name, vs in vec.items()}
         n = len(ids)
         boots = {}
-        for a, b in COMPARE[col]:
+        for a, b in compare[col]:
             diffs = []
             va, vb = vec[a], vec[b]
             for _ in range(10000):
