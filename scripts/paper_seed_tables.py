@@ -85,6 +85,7 @@ for col, m in (("Programs, Llama", "B"), ("Programs, Qwen", "Q")):
     COLUMNS[col] = [(n, (lambda d, m: lambda s: from_tries(f"{G}/{d}_{m}_s{s}/test"))(d, m))
                     for n, d in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"),
                                  ("answers + copies", "B1r"), ("+ RL", "B5r"),   # m8 §57
+                                 ("self-training, own majority", "SelfMaj"), ("self-training, teacher's answers", "STaR"),   # m8 §60
                                  ("open model's solutions (R)", "WC"), ("teacher's solutions (U)", "U"))]
 COLUMNS["Programs, reasoning (16,384 tokens)"] = [
     ("untrained", lambda s: from_tries(f"reasoning/I0_prog_s{s}", 16384)),
@@ -106,8 +107,14 @@ COMPARE = {
                                                     ("teacher's solutions (U)", "self-training, teacher's answers")],
     "Cryptarithms, Phi-4-mini (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
                                                  ("teacher's solutions (U)", "self-training, teacher's answers")],
-    "Programs, Llama": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained")],
-    "Programs, Qwen": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained")],
+    "Programs, Llama": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained"),
+                       ("self-training, teacher's answers", "untrained"), ("self-training, own majority", "untrained"),
+                       ("self-training, teacher's answers", "self-training, own majority"),
+                       ("open model's solutions (R)", "self-training, teacher's answers")],
+    "Programs, Qwen": [("teacher's solutions (U)", "open model's solutions (R)"), ("+ RL (B5)", "untrained"),
+                       ("self-training, teacher's answers", "untrained"), ("self-training, own majority", "untrained"),
+                       ("self-training, teacher's answers", "self-training, own majority"),
+                       ("open model's solutions (R)", "self-training, teacher's answers")],
     "Programs, reasoning (16,384 tokens)": [("self-training, teacher's answers", "self-training, own majority"),
                                             ("teacher's solutions (U)", "self-training, teacher's answers")],
     "Knights, Llama": [("+ votes", "answers only (B1)"), ("+ votes", "+ RL (B5)"), ("teacher's solutions (U)", "+ votes")],

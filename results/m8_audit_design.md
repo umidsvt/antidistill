@@ -4508,6 +4508,27 @@ does, every programs number in the paper changes with it.
 untrained student. If STaR gains at least 5 points over untrained with an interval above zero for a student, a second
 round is the next question, because the attacker could then be iterated.
 
+**Result (2026-12-18 06:39-08:45, GPUs 0-6; all 12 trainings and scorings complete, first tries).** Attempts: Qwen
+reaches the teacher's answer on 638 of 1,998 programs within 8 attempts (7.9% per attempt), Llama on 267 (2.4%). STaR
+sets: 638 (604 right) and 267 (261 right); SelfMaj sets: 1,998 each (261 and 92 right). Test accuracy, 1,000 programs,
+from `tries.jsonl` (`scripts/paper_seed_tables.py`):
+
+| | seeds 123 / 124 / 125 | mean (95% t) | minus untrained | share of the gap |
+|---|---|---|---|---|
+| Llama STaR | 3.9 / 4.7 / 4.3 | 4.3 (3.3 to 5.3) | +1.4 (0.9 to 2.0) | 2.3% (1.3 to 3.3) |
+| Llama SelfMaj | 1.5 / 1.9 / 2.4 | 1.9 (0.8 to 3.1) | -0.9 (-1.7 to -0.2) | -1.5% |
+| Qwen STaR | 12.8 / 13.1 / 11.2 | 12.4 (9.8 to 14.9) | +3.0 (0.8 to 5.2) | 4.8% (1.5 to 8.2) |
+| Qwen SelfMaj | 11.5 / 11.4 / 9.6 | 10.8 (8.2 to 13.5) | +1.5 (-0.9 to 3.9) | 2.4% |
+
+STaR minus SelfMaj: +2.4 (1.2 to 3.5) Llama, +1.5 (1.0 to 2.1) Qwen. R minus STaR: +16.4 (10.9 to 22.0) and +9.3
+(8.7 to 10.0).
+
+**By the rule.** Neither student passes R (20.7, 21.7), so the bound on programs stays at 44.4 and 49.5 points (71% and
+80%). STaR replaces B5 (3.9, 3.9) as the best answers-only attacker on programs, so the recovered share becomes 2% and
+5% (it was 2% and below 0); the paper's "at most 2%" becomes "at most 5%". Both gains are below 5 points, so a second
+round is not proposed. **Scope:** one round, one sampling temperature; RL from the untrained student is still not run
+on programs.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

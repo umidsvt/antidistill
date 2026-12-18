@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """GPU-hours for the paper's compute appendix, from the run times stored with each result (train_meta.json,
 train_info.json, summary.json, result.json, and the GSM8K/MATH scorings of dg_score_vllm.py; "minutes" or "train_minutes"), grouped by experiment family. Teacher runs
-are multiplied by their tensor-parallel GPU count. Runs before the 2026-10-29 machine rebuild are not on disk and are
+are multiplied by their tensor-parallel GPU count, and runs that store their GPU count ("gpus", "tp") by it. Runs before the 2026-10-29 machine rebuild are not on disk and are
 not counted; failed runs and smoke tests are not counted. Pure Python: python3 -I scripts/paper_compute.py"""
 import json
 from collections import defaultdict
@@ -16,7 +16,12 @@ FAMILY = [("phase0/teacher32b_math_r", "GSM8K/MATH: 32B teacher, extra samples (
           ("kk_step2", "Knights: students trained on solutions", 1), ("kk_phase1", "Knights: answers-only baselines", 1),
           ("kk_phase2", "Knights: answers-only methods (Phase 2)", 1), ("rg_pilot", "Cryptarithms: pilots", 2),
           ("rg/crypt_hard", "Cryptarithms: harder levels (pilots)", 2), ("rg/crypt/T_", "Cryptarithms: teacher", 2),
-          ("rg", "Cryptarithms: students", 1), ("reasoning", "Reasoning student", 1)]
+          ("rg/prog/T_", "Programs: teacher and pilots", 2), ("task_check/prog_T", "Programs: teacher and pilots", 2),
+          ("task_check/prog", "Programs: teacher and pilots", 1), ("rg/prog", "Programs: students", 1),
+          ("defense", "Defenses on the new tasks", 1), ("kk_defense", "Defenses on the new tasks", 1),
+          ("kk_open", "Knights: open writers' solutions, students", 1),
+          ("rg", "Cryptarithms: students", 1), ("reasoning2", "Second reasoning student, Phi-4-mini", 1),
+          ("reasoning", "Reasoning student, Ministral", 1)]
 
 
 def minutes(d: dict) -> float:
@@ -32,6 +37,7 @@ def main() -> None:
     for f in ROOT.rglob("*.json"):
         scored = f.parent.name in ("I0", "stage2", "sweep_math_s123") or f.name.endswith(("_8192.json", "_1024.json"))
         if (f.name not in ("train_meta.json", "train_info.json", "summary.json", "result.json") and not
+                f.name.endswith(".jsonl.summary.json") and not   # defend_text.py
                 (str(f.relative_to(ROOT)).startswith("phase0") and scored)) or "smoke" in str(f):
             continue   # GSM8K/MATH scorings (dg_score_vllm.py) store their run time under "summary" in their own file
         try:
@@ -47,7 +53,8 @@ def main() -> None:
         seen.add((rel, m))
         for prefix, fam, gpus in FAMILY:
             if rel.startswith(prefix):
-                hours[fam] += m / 60 * gpus
+                stored = 2 if f.name.endswith(".jsonl.summary.json") else d.get("gpus") or d.get("tp")   # defender: two GPUs
+                hours[fam] += m / 60 * (stored if isinstance(stored, int) else gpus)
                 break
         else:
             hours["other"] += m / 60
