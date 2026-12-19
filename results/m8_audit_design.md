@@ -4610,8 +4610,8 @@ corrected on 2026-12-19, before the runs below end.
    Llama-3.2-3B alone): untrained; U, trained on the setup teacher's stored solutions (R1-Distill-Qwen-7B); C3, on the 3B
    chat model's (Llama-3.2-3B-Instruct's). The same solution files, configuration (LoRA 128, lr 5e-4, 3 epochs, 2,048
    tokens) and scoring (1,024 tokens, answer forcing) as for the Llama base student; seeds 123-125, 12 trainings.
-   The model folder (`scripts/qwen_base_dir.py`) uses the chat end token <|im_end|> and a separate pad token; with the
-   base model's own end token the student would never be trained to stop (§43's note).
+   The model folder (`scripts/qwen_base_dir.py`): the base weights, the Instruct tokenizer, replies ended with the base
+   model's own end token <|endoftext|>, and a separate pad token (otherwise the end token is left out of the loss, §43).
 
 **Fixed now.**
 - (1) The step counts as taught if the hidden person is right at the end at least 10 points more often than untrained,
@@ -4627,7 +4627,19 @@ corrected on 2026-12-19, before the runs below end.
   U - C3 is at least 10 points with an interval above zero; the paper then limits the claim to the Llama base student.
   Qwen2.5 is known to have seen much mathematics in pretraining, so an untrained score far above Llama's 0.6% is expected.
 
-**Cost.** (1) 11-12 GPU-hours; (2) about 11 each; (3) 12 trainings of 67-82 minutes and 18 scorings, about 18 GPU-hours
+**Smoke tests (2026-12-19, 15:44-16:20, before run 3 started; two fixes).** (a) The first version of the Qwen base
+folder ended replies with the chat token <|im_end|>, as Llama's does with <|eot_id|>. Trained on 600 solutions, the
+student finished 1% of its replies: in the base model the output vector of <|im_end|> was never trained (norm 0.38,
+median 1.12), LoRA does not change the output layer, and the student wrote other unused tokens in its place (P = 0.0004
+for <|im_end|> at the end of a training reply). The untrained base model ends replies with <|endoftext|> (P = 0.95-0.99
+there), so that token is used for the trained students too. Prompts are unchanged. (b) `dg_score_vllm.py` passed reply
+tokens beyond the tokenizer's vocabulary (Qwen2.5 pads its output layer) to the answer-forcing prompt, which vLLM
+refuses; they are dropped, as in the setup's own code, which passes the reply on as text. No other student has such
+tokens, so no recorded score changes. (c) The setup's stored solutions of the 3B chat model contain its whole chat,
+prompt included (as used for the Llama base student, §12), so C3 students repeat the prompt before solving; this costs
+them about 200 of the 1,024 tokens and works against the claim, if at all.
+
+**Cost.** (1) 11-12 GPU-hours; (2) about 11 each (measured at the start: 15-16); (3) 12 trainings of 67-82 minutes and 18 scorings, about 18 GPU-hours
 (I told the user about 10 for this one, which was too low).
 
 ## Sources

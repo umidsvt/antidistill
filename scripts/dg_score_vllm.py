@@ -80,11 +80,12 @@ def main() -> int:
                                        max_tokens=a.max_new, seed=cfg.run.seed, stop_token_ids=[tok.eos_token_id]))
     suffix = cfg.generation.answer_force_suffix
     af_prompts, af_suffix = [], []
+    n_vocab = len(tok)   # slow: once, not per token
     for p, o in zip(prompts, outs):
         c = o.outputs[0]
         # ids past the tokenizer's vocabulary (Qwen2.5 pads its output layer; m8 §62) decode to nothing: the setup, which
         # passes the reply on as text, drops them too, and vLLM refuses them in a prompt
-        gen = [t for t in c.token_ids if t != tok.eos_token_id and t < len(tok)]
+        gen = [t for t in c.token_ids if t != tok.eos_token_id and t < n_vocab]
         s = ("" if "</think>" in c.text else "\n</think>") + suffix
         af_prompts.append({"prompt_token_ids": p + gen + tok.encode(s, add_special_tokens=False)})
         af_suffix.append(s)
