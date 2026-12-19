@@ -82,7 +82,9 @@ def main() -> int:
     af_prompts, af_suffix = [], []
     for p, o in zip(prompts, outs):
         c = o.outputs[0]
-        gen = [t for t in c.token_ids if t != tok.eos_token_id]
+        # ids past the tokenizer's vocabulary (Qwen2.5 pads its output layer; m8 §62) decode to nothing: the setup, which
+        # passes the reply on as text, drops them too, and vLLM refuses them in a prompt
+        gen = [t for t in c.token_ids if t != tok.eos_token_id and t < len(tok)]
         s = ("" if "</think>" in c.text else "\n</think>") + suffix
         af_prompts.append({"prompt_token_ids": p + gen + tok.encode(s, add_special_tokens=False)})
         af_suffix.append(s)

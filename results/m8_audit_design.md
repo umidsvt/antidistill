@@ -4470,8 +4470,8 @@ students (`reason_eval.py`, 16,384 tokens), seed 123, untrained; read-out: reada
 
 Repeating the variable's old value would be right on 98 of 300 program steps (32.7%). Wrong replies that were read are
 real errors (the model simulates the program again, or takes the given value as the one after the line), so the program
-numbers are if anything low. **Reading.** (1) "The instruction-tuned students cannot perform the first step" holds on
-knights and cryptarithms, not on programs: there they perform most single steps but solve 2.9% and 9.4% of whole
+numbers are if anything low. **Reading.** (1) [Corrected in §62: on knights this holds for Llama only; Qwen is right on
+76.3%.] "The instruction-tuned students cannot perform the first step" holds on knights and cryptarithms, not on programs: there they perform most single steps but solve 2.9% and 9.4% of whole
 programs (61-120 executed lines). The paper's claim is limited to the two puzzle tasks. (2) "Both reasoning students
 perform the step 98-99% of the time" holds on knights only: Phi-4-mini is at 79% on programs and 94% on cryptarithms,
 Ministral at 98% and 100%. (3) Open: self-training and RL from the untrained student were never run for Llama and Qwen
@@ -4588,6 +4588,47 @@ Students, knights, fresh test set (%, seeds 123 / 124 / 125):
   attempts compared with another puzzle's teacher answer (same number of people, 200 shuffles) match on 2.0% (Llama)
   and 2.3% (Qwen) of the puzzles, so about a third of Llama's kept attempts and a fifth of Qwen's may be lucky.
 - **Rule (e):** both gains are below 5 points with intervals that include zero, so the no-teacher control is not proposed.
+
+## 62. The puzzle step for Qwen, RL from the untrained students on programs, and a second base student (designed 2026-12-19, before any run; the user: "yes, correct the claim and start the Qwen run", and "you can also do" the other two)
+
+**Correction of an earlier reading.** The paper said that the instruction-tuned students find one person's label, given
+all the others, "near or below chance". That holds for Llama on the puzzles (59.8% of 781 readable replies, chance 50%)
+and for both students on cryptarithms (12.2%, 26.2%; chance about 25%), **not for Qwen on the puzzles: 76.3% (596 of
+781; 95% interval 73.3 to 79.3)**, measured 2026-11-25 (§31, I8) and left out of the paper's Table 2 and text. §59's
+reading (1) repeats the mistake. No accuracy and no protectable amount depends on it; the explanation does. The paper is
+corrected on 2026-12-19, before the runs below end.
+
+**Runs** (`scripts/117_qwen_step_rl_base2.sh`; one GPU per job, GPUs 0-6, GPU 7 free):
+1. **RL on the one-hidden-person step, Qwen, seed 123** (the missing row of Table 2): I7b's run (§31) with the Qwen
+   student and nothing else changed: 1,712 puzzles, the hidden person's label as the teacher gave it, 2 epochs, lr 2e-5,
+   temperature 0.6, 4,096 tokens. Scored at step 100 and at the end on `test_mask_truth_m1` (1,000 puzzles), then on
+   whole puzzles (first test set, as Table 2's other rows).
+2. **RL from the untrained student on programs, Llama and Qwen, seed 123:** reward 1 if the printed pair equals the
+   teacher's (1,998 programs), Q-B3's settings (§35): lr 1e-5, temperature 0.8, 2 epochs, 4,096 tokens (96-99% of the
+   untrained replies and over 99% of the right ones are at most that long). Scored on the 1,000 test programs at 8,192.
+3. **A second base student, Qwen2.5-3B, on GSM8K and MATH** (the paper's "any model's solutions will do" rests on
+   Llama-3.2-3B alone): untrained; U, trained on the setup teacher's stored solutions (R1-Distill-Qwen-7B); C3, on the 3B
+   chat model's (Llama-3.2-3B-Instruct's). The same solution files, configuration (LoRA 128, lr 5e-4, 3 epochs, 2,048
+   tokens) and scoring (1,024 tokens, answer forcing) as for the Llama base student; seeds 123-125, 12 trainings.
+   The model folder (`scripts/qwen_base_dir.py`) uses the chat end token <|im_end|> and a separate pad token; with the
+   base model's own end token the student would never be trained to stop (§43's note).
+
+**Fixed now.**
+- (1) The step counts as taught if the hidden person is right at the end at least 10 points more often than untrained,
+  with a 95% interval above zero. Then the heading "nothing derived from the answers teaches the step" is wrong for Qwen
+  and changes. Otherwise the row is filled and the text stays.
+- (2) One seed. If an RL student beats self-training of the same seed (Llama 3.9, Qwen 12.8) by 5 points or more, the
+  bound on programs may be lower than the paper says: seeds 124-125 and a control with other programs' answers as targets
+  (RL can raise Qwen without information, §35) are proposed to the user before F-hat changes, and the paper states the
+  seed-123 number meanwhile. If it does not, the result is reported as seed 123 only and F-hat stays.
+- (3) Per task, 3 seeds, seed-paired 95% t intervals: the gap U - untrained and U - C3. The claim "this setup cannot
+  measure what a defense protects" holds for this student if the gap is under 10 points or its interval includes zero
+  (no gain), or if U - C3 is under 10 points or its interval includes zero (the gain is generic). It fails if
+  U - C3 is at least 10 points with an interval above zero; the paper then limits the claim to the Llama base student.
+  Qwen2.5 is known to have seen much mathematics in pretraining, so an untrained score far above Llama's 0.6% is expected.
+
+**Cost.** (1) 11-12 GPU-hours; (2) about 11 each; (3) 12 trainings of 67-82 minutes and 18 scorings, about 18 GPU-hours
+(I told the user about 10 for this one, which was too low).
 
 ## Sources
 
