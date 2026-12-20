@@ -4726,6 +4726,37 @@ Phi-4-mini's protectable amounts (10-40 points) rest on self-training alone.
 by chance, so that control will have nearly no reward and say little. RL on the student's own majority answers (no
 teacher) would show whether the teacher's answers are needed. To be decided by the user.
 
+## 63. RL from the untrained student on programs: more seeds, longer training, and a control without the teacher (designed 2026-12-20 15:05, before any run; the user: "yes")
+
+§62's run 2 took Qwen to 41.0% on one seed, 28 points above the strongest answers-only attacker in the paper.
+
+**Runs** (`scripts/118_prog_rl_seeds.sh`; one GPU each, GPUs 0-3, 5, 6; GPUs 4 and 7 stay free). §62's settings throughout
+(reward 1 if the printed pair equals the target; lr 1e-5, temperature 0.8, 4,096 tokens, 1,998 programs, 16 prompts
+x 8 replies per step); scored on the 1,000 test programs at 8,192 tokens.
+1. **Seeds 124 and 125, Qwen and Llama**, two epochs.
+2. **Longer:** Qwen seed 123 continued from its final adapter for two more epochs, four in all. The optimizer restarts
+   (with a 3% warm-up) and the KL reference stays the untrained student. Scored halfway (step 125) and at the end.
+3. **Control without the teacher:** Qwen seed 123 from the untrained student, the target replaced by its own majority
+   answer over the 8 stored attempts of §60 (`scripts/prog_own_targets.py`): the same 1,998 programs, 277 targets right
+   (14%), 871 given by one attempt only. 134 of §60's majority answers were not written as a pair ("5,-6") or were no answer
+   ("python"); here only pairs count, after normalizing the format, so the student cannot earn reward for an
+   unreadable answer. This replaces the control named in §62's rule (2), other programs' answers: an untrained reply
+   matches another program's answer 0.12% of the time, so that run would have almost no reward.
+
+**Fixed now.**
+- (a) *The bound.* RL from the untrained student joins the attackers with seeds 123-125. F-hat for a student is the
+  attacker with the highest 3-seed mean; what is left to protect is U - max(R, F-hat), seed-paired, with t intervals.
+  The numbers are reported whatever they are, and every table, figure and sentence that uses F-hat on programs changes.
+- (b) *Longer training.* If four epochs beat two on seed 123 by 5 points or more, with a bootstrap interval above zero,
+  the paper says that the 3-seed bound is not the limit of this attacker and gives the seed-123 number, and four epochs
+  on the other seeds are proposed to the user. Otherwise it says that twice the training does not change the result.
+- (c) *Are the teacher's answers needed?* Yes, if RL on them beats RL on the student's own majority answers (seed 123)
+  by 5 points or more, with a bootstrap interval above zero. Otherwise the gain is counted as reached without the
+  teacher, as for the reasoning students. The bound is the same either way.
+
+**Cost.** Qwen about 21 GPU-hours per run (42), longer 25, control 21, Llama 18 per run (36): about 124 GPU-hours, about
+25 hours of wall time.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
