@@ -4697,6 +4697,35 @@ small but not zero, so the paper should say that RL on the step helps little, no
 points, so rule (2) is not triggered and F-hat stays. The training reward stayed at 2-5% throughout. Qwen's run is not
 finished at the time of writing; its training reward rose from 8.5% (steps 1-25) to 27.3% (steps 201-219).
 
+**Result of run 2, Qwen (finished 2026-12-20 13:07).** RL from the untrained student on programs, seed 123:
+**41.0%** of the 1,000 test programs.
+
+| Programs, Qwen, seed 123 | accuracy | share of the gap | mean tokens |
+|---|---|---|---|
+| untrained | 9.2 | 0% | 1,240 |
+| self-training, own majority | 11.5 | 4% | 1,358 |
+| self-training, teacher's answers | 12.8 | 6% | 1,354 |
+| open model's solutions (R) | 22.1 | 21% | |
+| **RL on the teacher's answers** | **41.0** | **51%** | 2,845 |
+| teacher's solutions (U) | 71.0 | 100% | 2,546 |
+
++28.2 over self-training (25.0 to 31.5) and +31.8 over untrained (28.6 to 34.9; bootstrap over programs, training-seed
+noise not included). Checks: the replies trace the program step by step to the printed pair; no test program is in the
+training set; 98% of the replies finish; the two most common test answers cover 3% of the programs.
+The training reward was still rising at the end (by 25 steps: 8.5, 9.4, 11.9, 12.5, 17.9, 20.7, 19.8, 24.1, 28.2, 29.7%).
+
+*Rule (2) is triggered:* 28.2 points over self-training, threshold 5. On this seed at most 30.0 points (49% of the gap)
+are left to protect on programs for Qwen, not 49.5 (80%). F-hat and the 3-seed tables do not change until seeds 124-125
+are approved and run; the paper states the seed-123 number wherever it states the old bound.
+*What it means.* Self-training keeps one round of attempts; RL keeps sampling from the improving student. Qwen performs
+86.7% of single steps before training, Llama 74.6%, and only Qwen improves. This fits "the answers do not teach a step
+the student cannot perform" and contradicts "on programs neither source recovers much". It also means that RL from the
+untrained student is untested where it may matter most: the two reasoning students, whose single steps are reliable.
+Phi-4-mini's protectable amounts (10-40 points) rest on self-training alone.
+*On the control.* Rule (2) named other programs' answers as targets. On programs a wrong target is almost never matched
+by chance, so that control will have nearly no reward and say little. RL on the student's own majority answers (no
+teacher) would show whether the teacher's answers are needed. To be decided by the user.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
