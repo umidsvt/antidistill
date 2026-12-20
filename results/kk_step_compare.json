@@ -1,0 +1,74 @@
+{
+ "Llama": {
+  "untrained": {
+   "readable": 781,
+   "right": 467,
+   "right|readable": 59.8
+  },
+  "after RL": {
+   "readable": 962,
+   "right": 618,
+   "right|readable": 64.2
+  },
+  "after RL, puzzles unreadable before": {
+   "n": 204,
+   "right|readable": 64.7
+  },
+  "both readable": 758,
+  "diff right|readable": [
+   4.4,
+   0.2,
+   8.9
+  ],
+  "diff right of all 1,000": [
+   15.1,
+   11.1,
+   19.3
+  ],
+  "diff readable in both": [
+   3.6,
+   -0.8,
+   8.3
+  ],
+  "unreadable = guess": [
+   57.6,
+   63.7
+  ]
+ },
+ "Qwen": {
+  "untrained": {
+   "readable": 781,
+   "right": 596,
+   "right|readable": 76.3
+  },
+  "after RL": {
+   "readable": 977,
+   "right": 797,
+   "right|readable": 81.6
+  },
+  "after RL, puzzles unreadable before": {
+   "n": 214,
+   "right|readable": 80.8
+  },
+  "both readable": 763,
+  "diff right|readable": [
+   5.3,
+   1.6,
+   9.0
+  ],
+  "diff right of all 1,000": [
+   20.1,
+   16.5,
+   23.9
+  ],
+  "diff readable in both": [
+   5.5,
+   1.6,
+   9.5
+  ],
+  "unreadable = guess": [
+   70.5,
+   80.8
+  ]
+ }
+}

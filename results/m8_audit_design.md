@@ -4672,6 +4672,31 @@ seeds include this noise; the paired bootstrap over problems does not and is too
 this untrained base student; the untrained instruction-tuned students vary by about 1 point between seeds. No score is
 changed; the paper's appendix states it.
 
+**Result of run 1, RL on the one-hidden-person step, Qwen (finished 2026-12-19 23:00; `scripts/kk_step_compare.py`,
+`results/kk_step_compare.json`).** The same 1,000 puzzles before and after, seed 123; intervals: paired bootstrap over
+puzzles, which does not include training-seed noise.
+
+| | readable | hidden person right, of readable | of all 1,000 | whole puzzles solved |
+|---|---|---|---|---|
+| Qwen untrained | 781 | 76.3% (596) | 59.6% | 1.6% |
+| Qwen after RL | 977 | 81.6% (797) | 79.7% | 5.5% |
+| difference | | +5.3 (1.6 to 9.0) | +20.1 (16.5 to 23.9) | +3.9 |
+| Llama untrained | 781 | 59.8% (467) | 46.7% | 1.3% |
+| Llama after RL (I7b) | 962 | 64.2% (618) | 61.8% | 2.2% |
+| difference | | +4.4 (0.2 to 8.9) | +15.1 (11.1 to 19.3) | +0.9 |
+
+*Rule (1) did not say how unreadable replies count*, and the verdict depends on it: +5.3 points among readable replies
+(not taught), +20.1 over all replies (taught). Read as the paper's Table 2 and the 76.3% quoted in this section, that is,
+among readable replies, **the step does not count as taught**. The larger number is mostly the reply format: on the 763
+puzzles readable both times the gain is 5.5 points (1.6 to 9.5). Counting every unreadable reply as a guess gives
+70.5 to 80.8, +10.3. This choice was made after seeing the result, and both numbers are reported. The gain is
+small but not zero, so the paper should say that RL on the step helps little, not that nothing is learned.
+
+**Result of run 2, Llama (finished 2026-12-20 10:10).** RL from the untrained student on programs, seed 123: **5.0%**
+(untrained 2.6, self-training 3.9 on this seed; +1.1 over self-training, -0.6 to 2.7, bootstrap over programs). Under 5
+points, so rule (2) is not triggered and F-hat stays. The training reward stayed at 2-5% throughout. Qwen's run is not
+finished at the time of writing; its training reward rose from 8.5% (steps 1-25) to 27.3% (steps 201-219).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
