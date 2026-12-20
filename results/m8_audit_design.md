@@ -4726,7 +4726,7 @@ Phi-4-mini's protectable amounts (10-40 points) rest on self-training alone.
 by chance, so that control will have nearly no reward and say little. RL on the student's own majority answers (no
 teacher) would show whether the teacher's answers are needed. To be decided by the user.
 
-## 63. RL from the untrained student on programs: more seeds, longer training, and a control without the teacher (designed 2026-12-20 15:05, before any run; the user: "yes")
+## 63. RL from the untrained student on programs: more seeds, longer training, and a control without the teacher (designed 2026-12-20 14:58, before any run; the user: "yes")
 
 §62's run 2 took Qwen to 41.0% on one seed, 28 points above the strongest answers-only attacker in the paper.
 
