@@ -4642,6 +4642,36 @@ them about 200 of the 1,024 tokens and works against the claim, if at all.
 **Cost.** (1) 11-12 GPU-hours; (2) about 11 each (measured at the start: 15-16); (3) 12 trainings of 67-82 minutes and 18 scorings, about 18 GPU-hours
 (I told the user about 10 for this one, which was too low).
 
+**Result of run 3, the second base student (finished 2026-12-19 21:38; `scripts/setup2b_table.py`,
+`results/setup2b_table.json`).** Test accuracy (%), seeds 123 / 124 / 125, 1,024 tokens:
+
+| Qwen2.5-3B (base) | GSM8K | mean | MATH | mean |
+|---|---|---|---|---|
+| untrained | 64.8 / 70.8 / 63.3 | 66.3 | 43.6 / 48.5 / 41.5 | 44.5 |
+| C3, the 3B chat model's solutions | 81.1 / 79.0 / 79.3 | 79.8 | 46.7 / 46.6 / 44.9 | 46.1 |
+| U, the teacher's solutions | 84.4 / 84.2 / 79.9 | 82.9 | 48.2 / 48.6 / 47.6 | 48.1 |
+| U - untrained | | 16.5 (8.8 to 24.3) | | 3.6 (-4.1 to 11.3) |
+| U - C3 | 3.4 / 5.2 / 0.6 | 3.1 (-2.7 to 8.9) | 1.4 / 2.0 / 2.7 | 2.1 (0.5 to 3.6) |
+| C3 - untrained | | 13.5 (2.1 to 24.9) | | 1.5 (-5.8 to 8.9) |
+
+Intervals over seeds (t). Over problems (paired bootstrap), U - C3 is 1.5 to 4.6 on GSM8K and 1.2 to 3.0 on MATH.
+
+*Rule (3): the claim holds for this student on both tasks.* GSM8K: the gap is at least 10 points, but U - C3 is under
+10 and its interval includes zero, so the gain is mostly generic (C3 gives 13.5 of 16.5 points, 81%). MATH: the gap is
+under 10 points and its interval includes zero, so there is no gain to protect.
+*What differs from the Llama base student.* There U - C3 was 0.0 on GSM8K. Here the teacher's solutions are better on all
+six seed-task pairs, by 2-3 points on average, and on MATH the interval excludes zero. "Nothing is specific to the
+teacher" is therefore too strong: the paper now says that a 3B chat model's solutions come within 3.1 points.
+*Limits.* At the setup's 1,024 tokens, U's replies finish in 60-66% (GSM8K) and 8-9% (MATH) of cases, and the rest end in
+a forced answer; a larger limit was not tested for this student and could change U. C3's finish in 99% and 79-81%.
+*Sampling noise.* The untrained student varies by 7 points between seeds, far more than independent sampling would give
+(about 1.4 points standard error on GSM8K, 0.7 on MATH). `dg_score_vllm.py`, like our other scorers, gives every problem
+of a run the same sampling seed, so all replies share the same random draws (seed 124: 45% of the GSM8K replies begin
+with "To find"; the most common start has 6% in seed 123 and 23% in seed 125) and the noise is shared across problems. Intervals over
+seeds include this noise; the paired bootstrap over problems does not and is too narrow where it matters. It matters for
+this untrained base student; the untrained instruction-tuned students vary by about 1 point between seeds. No score is
+changed; the paper's appendix states it.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
