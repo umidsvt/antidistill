@@ -4777,7 +4777,21 @@ self-training on them (11.5; +0.5, -1.9 to 2.9). So the gain on programs comes f
 counted as reached without the teacher. This is the first case in the project where the answers teach an
 instruction-tuned student to reason better: its replies grow from about 1,240 to 2,270-2,870 tokens.
 
-Run 2 (four epochs) is not finished; its result and rule (b) follow.
+**Result of run 2 (finished 2026-12-21 16:32; `scripts/prog_rl_rules.py`, `results/prog_rl_rules.json`).** Qwen,
+seed 123, test accuracy after two epochs 41.0%, three (step 125 of the continuation) 52.1%, four 59.1%. Bootstrap over
+programs: four against two +18.1 (14.6 to 21.6); three against two +11.1 (7.7 to 14.6); four against three +7.0 (3.5 to
+10.6). Replies average 2,910 tokens and 98.8% finish; the 1,000 replies give 701 different answers, the most common,
+(1,1), 14 times. Training reward rose from about 31% to 47% over the first 150 steps and stayed at 46-48% after, while
+test accuracy still rose 7 points between step 125 and the end. Training took 1,499 minutes on one GPU.
+
+*Rule (b): four epochs beat two by 18.1 points, with the interval above zero.* So the 3-seed bound of 29.9 points is
+not the limit of this attacker. On seed 123 (U 71.0, untrained 9.2, gap 61.8), four epochs leave U minus RL = 11.9
+points (8.1 to 15.7), 19% of the gap, against 30.0 (26.3 to 33.7) after two; four epochs reach 81% of the gap and beat
+R by 37.0 (33.5 to 40.5). Accuracy was still rising at the end, so four epochs may not be the limit either. The paper
+keeps the 3-seed bound and adds this seed-123 number; four epochs on seeds 124 and 125 are proposed to the user.
+
+Rule (c) recomputed by `prog_rl_rules.py` gives +29.0 (25.8 to 32.2); the upper end differs from the 32.1 above in the
+last digit because the resamples differ.
 
 ## Sources
 

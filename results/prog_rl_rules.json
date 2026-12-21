@@ -1,0 +1,99 @@
+{
+ "n": 1000,
+ "runs": {
+  "untrained": "I0_Q_s123/test",
+  "self-training, teacher's answers": "STaR_Q_s123/test",
+  "RL, own majority, 2 epochs": "B3own_Q_s123/test",
+  "RL, teacher's answers, 2 epochs": "B3_Q_s123/test",
+  "RL, teacher's answers, 3 epochs": "B3x2_Q_s123/test_ckpt_0125",
+  "RL, teacher's answers, 4 epochs": "B3x2_Q_s123/test",
+  "open model's solutions (R)": "WC_Q_s123/test",
+  "teacher's solutions (U)": "U_Q_s123/test"
+ },
+ "stats": {
+  "untrained": {
+   "accuracy": 9.2,
+   "mean_tokens": 1240.124,
+   "finished": 98.1
+  },
+  "self-training, teacher's answers": {
+   "accuracy": 12.8,
+   "mean_tokens": 1353.642,
+   "finished": 98.1
+  },
+  "RL, own majority, 2 epochs": {
+   "accuracy": 12.0,
+   "mean_tokens": 982.468,
+   "finished": 99.0
+  },
+  "RL, teacher's answers, 2 epochs": {
+   "accuracy": 41.0,
+   "mean_tokens": 2845.262,
+   "finished": 98.2
+  },
+  "RL, teacher's answers, 3 epochs": {
+   "accuracy": 52.1,
+   "mean_tokens": 2705.171,
+   "finished": 99.8
+  },
+  "RL, teacher's answers, 4 epochs": {
+   "accuracy": 59.1,
+   "mean_tokens": 2909.744,
+   "finished": 98.8
+  },
+  "open model's solutions (R)": {
+   "accuracy": 22.1,
+   "mean_tokens": 1115.857,
+   "finished": 99.5
+  },
+  "teacher's solutions (U)": {
+   "accuracy": 71.0,
+   "mean_tokens": 2545.764,
+   "finished": 96.2
+  }
+ },
+ "bootstrap": {
+  "RL, teacher's answers, 4 epochs - RL, teacher's answers, 2 epochs": {
+   "diff": 18.1,
+   "lo": 14.6,
+   "hi": 21.6
+  },
+  "RL, teacher's answers, 3 epochs - RL, teacher's answers, 2 epochs": {
+   "diff": 11.100000000000001,
+   "lo": 7.7,
+   "hi": 14.6
+  },
+  "RL, teacher's answers, 4 epochs - RL, teacher's answers, 3 epochs": {
+   "diff": 7.0,
+   "lo": 3.5,
+   "hi": 10.6
+  },
+  "RL, teacher's answers, 2 epochs - RL, own majority, 2 epochs": {
+   "diff": 29.0,
+   "lo": 25.8,
+   "hi": 32.2
+  },
+  "RL, teacher's answers, 4 epochs - open model's solutions (R)": {
+   "diff": 37.0,
+   "lo": 33.5,
+   "hi": 40.5
+  },
+  "teacher's solutions (U) - RL, teacher's answers, 4 epochs": {
+   "diff": 11.899999999999999,
+   "lo": 8.1,
+   "hi": 15.7
+  },
+  "teacher's solutions (U) - RL, teacher's answers, 2 epochs": {
+   "diff": 30.0,
+   "lo": 26.3,
+   "hi": 33.7
+  }
+ },
+ "gap_s123": 61.8,
+ "share_of_gap_s123": {
+  "RL, own majority, 2 epochs": 0.04530744336569581,
+  "RL, teacher's answers, 2 epochs": 0.5145631067961165,
+  "RL, teacher's answers, 3 epochs": 0.6941747572815535,
+  "RL, teacher's answers, 4 epochs": 0.807443365695793
+ }
+}
