@@ -90,6 +90,7 @@ for col, m in (("Programs, Llama", "B"), ("Programs, Qwen", "Q")):
                     for n, d in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"),
                                  ("answers + copies", "B1r"), ("+ RL", "B5r"),   # m8 §57
                                  ("self-training, own majority", "SelfMaj"), ("self-training, teacher's answers", "STaR"),   # m8 §60
+                                 ("RL from the untrained student", "B3"),   # m8 §62, §63
                                  ("open model's solutions (R)", "WC"), ("teacher's solutions (U)", "U"))]
 COLUMNS["Programs, reasoning (16,384 tokens)"] = [
     ("untrained", lambda s: from_tries(f"reasoning/I0_prog_s{s}", 16384)),
@@ -132,6 +133,14 @@ COMPARE = {
                                                 ("teacher's solutions (U)", "untrained"),
                                                 ("teacher's solutions (U)", "self-training, own majority")],
 }
+
+# m8 §63: RL from the untrained student on programs. Own columns, last, so that the resamples of the others do not move
+for m in ("Llama", "Qwen"):
+    k = f"Programs, {m}: RL from the untrained student"
+    COLUMNS[k] = COLUMNS[f"Programs, {m}"]
+    COMPARE[k] = [("RL from the untrained student", x) for x in
+                  ("untrained", "self-training, teacher's answers", "open model's solutions (R)")] + \
+                 [("teacher's solutions (U)", "RL from the untrained student")]
 
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),

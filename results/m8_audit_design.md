@@ -4757,6 +4757,28 @@ x 8 replies per step); scored on the 1,000 test programs at 8,192 tokens.
 **Cost.** Qwen about 21 GPU-hours per run (42), longer 25, control 21, Llama 18 per run (36): about 124 GPU-hours, about
 25 hours of wall time.
 
+**Result of runs 1 and 3 (finished 2026-12-21 10:34; `scripts/paper_seed_tables.py`, `results/paper_seed_tables.json`).**
+Test accuracy (%), seeds 123 / 124 / 125; intervals over seeds (t):
+
+| Programs | RL on the teacher's answers | mean | share of the gap | over untrained | over self-training | over R | U minus it |
+|---|---|---|---|---|---|---|---|
+| Qwen | 41.0 / 35.3 / 47.7 | **41.3** (25.9 to 56.8) | 52% | +32.0 (15.9 to 48.0) | +29.0 (11.1 to 46.8) | +19.6 (2.4 to 36.8) | **29.9** (11.4 to 48.4) |
+| Llama | 5.0 / 12.1 / 10.4 | **9.2** (0.0 to 18.4) | 10% | +6.3 (-2.4 to 15.0) | +4.9 (-3.4 to 13.1) | -11.6 (-15.3 to -7.8) | 56.0 (44.7 to 67.3) |
+
+*Rule (a), the bound.* RL from the untrained student is the strongest answers-only attacker on programs for both
+students. F-hat becomes 41.3 (Qwen, was 12.4) and 9.2 (Llama, was 4.3). What is left to protect: Qwen 29.9 points, 48% of
+the gap (was 49.5, 80%), now set by the answers and not by the open model; Llama 44.4 points, 71%, unchanged, since the
+open model's solutions (20.7) are still better. Three seeds leave Qwen's bound wide: 11 to 48 points.
+For Llama the seeds differ by 7 points and the gain over self-training is not resolved.
+
+*Rule (c), are the teacher's answers needed: yes.* RL on Qwen's own majority answers reaches 12.0% on seed 123, RL on the
+teacher's 41.0%: +29.0 (25.8 to 32.1, bootstrap over programs); the rule asked for 5. RL on its own answers does not beat
+self-training on them (11.5; +0.5, -1.9 to 2.9). So the gain on programs comes from the teacher's answers and is not
+counted as reached without the teacher. This is the first case in the project where the answers teach an
+instruction-tuned student to reason better: its replies grow from about 1,240 to 2,270-2,870 tokens.
+
+Run 2 (four epochs) is not finished; its result and rule (b) follow.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

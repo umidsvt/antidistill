@@ -303,6 +303,11 @@
     4.7,
     4.3
    ],
+   "RL from the untrained student": [
+    5.0,
+    12.1,
+    10.4
+   ],
    "open model's solutions (R)": [
     17.8,
     22.0,
@@ -377,6 +382,11 @@
     12.8,
     13.1,
     11.2
+   ],
+   "RL from the untrained student": [
+    41.0,
+    35.3,
+    47.7
    ],
    "open model's solutions (R)": [
     22.1,
@@ -564,6 +574,150 @@
    "teacher's solutions (U) - self-training, teacher's answers": [
     7.5,
     12.833333333333334
+   ]
+  }
+ },
+ "Programs, Llama: RL from the untrained student": {
+  "accuracy": {
+   "untrained": [
+    2.6,
+    3.0,
+    3.0
+   ],
+   "answers only (B1)": [
+    2.3,
+    2.5,
+    3.9
+   ],
+   "+ RL (B5)": [
+    3.6,
+    3.0,
+    5.1
+   ],
+   "answers + copies": [
+    1.4,
+    0.5,
+    1.4
+   ],
+   "+ RL": [
+    1.2,
+    0.5,
+    1.3
+   ],
+   "self-training, own majority": [
+    1.5,
+    1.9,
+    2.4
+   ],
+   "self-training, teacher's answers": [
+    3.9,
+    4.7,
+    4.3
+   ],
+   "RL from the untrained student": [
+    5.0,
+    12.1,
+    10.4
+   ],
+   "open model's solutions (R)": [
+    17.8,
+    22.0,
+    22.4
+   ],
+   "teacher's solutions (U)": [
+    66.1,
+    64.5,
+    64.9
+   ]
+  },
+  "bootstrap": {
+   "RL from the untrained student - untrained": [
+    5.133333333333334,
+    7.5
+   ],
+   "RL from the untrained student - self-training, teacher's answers": [
+    3.6666666666666665,
+    6.066666666666666
+   ],
+   "RL from the untrained student - open model's solutions (R)": [
+    -13.433333333333332,
+    -9.733333333333334
+   ],
+   "teacher's solutions (U) - RL from the untrained student": [
+    53.666666666666664,
+    58.26666666666667
+   ]
+  }
+ },
+ "Programs, Qwen: RL from the untrained student": {
+  "accuracy": {
+   "untrained": [
+    9.2,
+    9.7,
+    9.2
+   ],
+   "answers only (B1)": [
+    2.9,
+    3.8,
+    1.8
+   ],
+   "+ RL (B5)": [
+    3.8,
+    5.5,
+    2.3
+   ],
+   "answers + copies": [
+    0.0,
+    0.1,
+    0.1
+   ],
+   "+ RL": [
+    0.2,
+    0.1,
+    0.7
+   ],
+   "self-training, own majority": [
+    11.5,
+    11.4,
+    9.6
+   ],
+   "self-training, teacher's answers": [
+    12.8,
+    13.1,
+    11.2
+   ],
+   "RL from the untrained student": [
+    41.0,
+    35.3,
+    47.7
+   ],
+   "open model's solutions (R)": [
+    22.1,
+    22.2,
+    20.8
+   ],
+   "teacher's solutions (U)": [
+    71.0,
+    72.6,
+    70.1
+   ]
+  },
+  "bootstrap": {
+   "RL from the untrained student - untrained": [
+    29.866666666666664,
+    34.1
+   ],
+   "RL from the untrained student - self-training, teacher's answers": [
+    26.866666666666664,
+    31.066666666666663
+   ],
+   "RL from the untrained student - open model's solutions (R)": [
+    17.366666666666667,
+    22.0
+   ],
+   "teacher's solutions (U) - RL from the untrained student": [
+    27.433333333333337,
+    32.26666666666667
    ]
   }
  }
