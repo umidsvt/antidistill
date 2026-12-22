@@ -4793,6 +4793,36 @@ keeps the 3-seed bound and adds this seed-123 number; four epochs on seeds 124 a
 Rule (c) recomputed by `prog_rl_rules.py` gives +29.0 (25.8 to 32.2); the upper end differs from the 32.1 above in the
 last digit because the resamples differ.
 
+## 64. Four epochs on the other seeds, RL from the untrained student on the fresh puzzles, and a timing test of RL for the reasoning students (designed 2026-12-22 14:16, before any run; the user: "yes, start them, use 7 gpus")
+
+**Runs** (`scripts/119_rl_more.sh`; one GPU each; GPUs 0-6 when free, GPU 7 left free; at the start GPU 0 is another
+user's, so 1-6).
+1. **Programs, Qwen, four epochs, seeds 124 and 125:** as §63 run 2 for seed 123: each seed's two-epoch adapter
+   (`B3_Q_s124`, `B3_Q_s125`) continued for two more epochs, optimizer restarted, KL reference the untrained student;
+   scored at step 125 and at the end on the 1,000 test programs (8,192 tokens). About 25 GPU-hours each.
+2. **Knights, RL from the untrained student, seeds 124 and 125, Llama and Qwen**, each with its seed-123 configuration
+   unchanged: Llama as B3 (§25.2: lr 5e-6, temperature 1.0, one epoch, 107 steps), Qwen as Q-B3 (§35: lr 1e-5,
+   temperature 0.8, two epochs, 214 steps). All six students (seeds 123-125) are scored on the fresh test set
+   (`kk_eval.py`, as §45) into `outputs/kk_fresh/{l,q}_B3_s<seed>`. About 10-12 GPU-hours per run.
+   Note: the paper's appendix says RL from the untrained student used lr 1e-5, temperature 0.8 and two epochs on the
+   puzzles; that holds for Qwen, not for Llama (§25.2's settings). The paper is corrected with the next update.
+3. **Timing test of RL for the reasoning students** (Phi-4-mini-reasoning, then Ministral-3-3B-Reasoning), programs:
+   a few steps of GRPO rewarded by the teacher's answers (16 programs x 8 replies, LoRA r128, Dr. GRPO, KL 1e-4,
+   lr 1e-5, the model card's temperature), with replies up to 8,192 and 16,384 tokens; measure minutes per step and
+   peak memory, and from them the cost of two epochs (about 250 steps). Needs new code in `.venv-r` (the reasoning
+   students do not run in `.venv-dg`), smoke-tested first. Nothing from it enters the paper; the cost goes to the user.
+
+**Fixed now.**
+- (a) Four epochs: F-hat for Qwen on programs is still the attacker with the highest 3-seed mean. If four epochs
+  have the higher mean, they become F-hat, and U minus F-hat, its share and every number that uses them change, with
+  t intervals over seeds and the paired bootstrap. Choosing the longer training after seeing seed 123's test result
+  favors the attacker; the paper says so.
+- (b) Knights: the 3-seed fresh-set mean fills Table 1's row; if it beats the strongest attacker there (36.0 / 28.6),
+  it becomes F-hat.
+- (c) The timing test only gives a cost; any RL run for the reasoning students needs a new go-ahead.
+
+**Cost.** About 50 + 46 + 2 = 98 GPU-hours; about 25 hours of wall time (the program runs).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
