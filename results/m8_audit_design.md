@@ -4823,6 +4823,34 @@ user's, so 1-6).
 
 **Cost.** About 50 + 46 + 2 = 98 GPU-hours; about 25 hours of wall time (the program runs).
 
+**Run 3, the code** (`scripts/reason_grpo.py`, TRL 1.19 and vLLM 0.34 in `.venv-r`, vLLM colocated with sleep mode;
+launchers `scripts/120_reason_rl_timing.sh` for Phi-4-mini, `scripts/121_ministral_rl_timing.sh` for Ministral; GPU 6).
+- Reward check on stored scoring attempts (`--check-reward`; each attempt re-encoded to token ids and passed as the
+  trainer passes them): the reference verdict matches the stored one on 2,000 of 2,000 Phi-4-mini attempts
+  (`outputs/reasoning2/phi4mr/tries_prog_part1`; 694 reach the teacher's answer) and on 7,992 of 7,992 Ministral
+  attempts (`outputs/reasoning/tries_prog_part1-4`; 5,303 reach it, 66%).
+- Two Ministral fixes, found by these checks before any timed step: (1) the trainer decodes replies with
+  skip_special_tokens=True, which deletes Ministral's [THINK] and [/THINK] (control tokens), so the reward would have
+  read the whole reply; for Ministral the reward now decodes the token ids itself, keeping control tokens as
+  `reason_eval.py` does. Phi-4-mini's <think> markers are plain text, so its path is unchanged (its timing runs below
+  ran before the fix and are unaffected). (2) vLLM loads Ministral in its own layout (Pixtral), so the weight sync
+  failed on transformers' names; the sync now renames `model.language_model.<x>` to `model.<x>` and skips the image
+  encoder and projector, which LoRA does not adapt. Check (2026-12-22 17:47): one step of 2 programs x 8 replies at
+  8,192 tokens, before any update: all 16 replies finish (mean 3,627 tokens), 14 of 16 (88%) reach the teacher's
+  answer, so the synced weights are the untrained model's.
+
+**Run 3, Phi-4-mini timing** (programs, seed 123, 16 programs x 8 replies per step, 3 steps; `train_meta.json` in
+`outputs/reasoning2/rl_timing/phi_prog_{8192,16384}/`):
+
+| Reply limit | Minutes per step | Mean reply (tokens) | Clipped | Reward (teacher's answer) | Peak memory |
+| --- | --- | --- | --- | --- | --- |
+| 8,192 | 21.2, 18.2, 21.4 (mean 20.3) | 4,647, 4,063, 4,796 | 9.4%, 6.3% (steps 2-3) | 0.22, 0.39, 0.21 | 34.2 GiB |
+| 16,384 | 42.0, 41.4, 44.7 (mean 42.7) | 4,965, 4,275, 5,105 | 0%, 1.6% (steps 2-3) | 0.25, 0.36, 0.33 | 38.0 GiB |
+
+Replies grow by only 5-7% from 8,192 to 16,384 tokens, but steps take twice as long: a step waits for its longest
+reply. Two epochs over the 1,998 programs are about 250 steps: about 85 GPU-hours per seed at 8,192 tokens and about
+178 at 16,384, one GPU each (one replica fits on one L40S).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
