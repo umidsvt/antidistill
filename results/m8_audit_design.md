@@ -4851,6 +4851,17 @@ Replies grow by only 5-7% from 8,192 to 16,384 tokens, but steps take twice as l
 reply. Two epochs over the 1,998 programs are about 250 steps: about 85 GPU-hours per seed at 8,192 tokens and about
 178 at 16,384, one GPU each (one replica fits on one L40S).
 
+**Run 3, Ministral timing** (same settings, temperature 0.7 and top-p 0.95 as in scoring, 2 steps; 2026-12-22
+17:50-19:40; `outputs/reasoning2/rl_timing/ministral_prog_{8192,16384}/`):
+
+| Reply limit | Minutes per step | Mean reply (tokens) | Clipped | Reward (teacher's answer) | Peak memory |
+| --- | --- | --- | --- | --- | --- |
+| 8,192 | 20.8, 18.9 (mean 19.9) | 5,561, 5,020 | 17.2%, 12.5% | 0.52, 0.67 | 35.4 GiB |
+| 16,384 | 29.1, 39.4 (mean 34.2) | 5,659, 5,435 | 0%, 0% | 0.66, 0.70 | 39.0 GiB |
+
+Two epochs: about 83 GPU-hours per seed at 8,192 tokens and about 143 at 16,384. At 8,192 tokens 12-17% of
+Ministral's replies are cut off (reward 0), against 6-9% for Phi-4-mini.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
