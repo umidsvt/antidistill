@@ -4862,6 +4862,14 @@ reply. Two epochs over the 1,998 programs are about 250 steps: about 85 GPU-hour
 Two epochs: about 83 GPU-hours per seed at 8,192 tokens and about 143 at 16,384. At 8,192 tokens 12-17% of
 Ministral's replies are cut off (reward 0), against 6-9% for Phi-4-mini.
 
+**Result of run 2** (2026-12-23 12:15; `python3 -I scripts/paper_seed_tables.py fresh`, from
+`outputs/kk_fresh/{l,q}_B3_s<seed>/results.jsonl`, 1,000 fresh puzzles each). RL from the untrained student, seeds
+123 / 124 / 125: Llama 0.4 / 0.6 / 1.5, mean 0.8 (-0.6 to 2.3), +0.2 over the untrained student (seeds -0.9 to 1.4;
+puzzles -0.1 to 0.6); Qwen 6.2 / 6.5 / 4.2, mean 5.6 (2.5 to 8.7), +4.1 over the untrained student (0.8 to 7.4; 3.1
+to 5.1). Qwen's seed 125 finishes 90% of its replies (mean 1,739 tokens; seeds 123 and 124 99%, 670 and 884
+tokens). Rule (b): both are far below the strongest attacker (copies + RL + votes, 36.0 and 28.6), so F-hat does not
+change; the 3-seed means fill Table 1's row (0.8 and 5.6) and footnote b goes.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

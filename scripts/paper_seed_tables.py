@@ -73,6 +73,10 @@ FRESH = {
 for col, m in (("Knights, Llama", "B"), ("Knights, Qwen", "Q")):
     FRESH[col].insert(-1, ("self-training, teacher's answers",
                            (lambda m: lambda s: from_results(f"kk_selftrain/students/STaR_{m}_s{s}/fresh"))(m)))
+# m8 §64 run 2: RL from the untrained student on the puzzles, scored on the fresh test set
+for col, c in (("Knights, Llama", "l"), ("Knights, Qwen", "q")):
+    FRESH[col].insert(-1, ("RL from the untrained student",
+                           (lambda c: lambda s: from_results(f"kk_fresh/{c}_B3_s{s}"))(c)))
 # m8 §57: the cryptarithm attackers on three seeds (Qwen's copies at lr 2e-4: B1r2, B5r2)
 for col, m, c, r in (("Cryptarithms, Llama", "B", "B1r", "B5r"), ("Cryptarithms, Qwen", "Q", "B1r2", "B5r2")):
     COLUMNS[col][2:2] = [(n, (lambda d, m: lambda s: from_tries(f"rg/crypt/students/{d}_{m}_s{s}/test"))(d, m))
@@ -145,7 +149,8 @@ for m in ("Llama", "Qwen"):
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),
                                        ("answers only (B1)", "self-training, teacher's answers"),
-                                       ("+ votes", "self-training, teacher's answers")]
+                                       ("+ votes", "self-training, teacher's answers"),
+                                       ("RL from the untrained student", "untrained")]
                  for col in ("Knights, Llama", "Knights, Qwen")}
 
 
