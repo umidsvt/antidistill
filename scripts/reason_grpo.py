@@ -49,6 +49,9 @@ def main() -> None:
     ap.add_argument("--micro-batch", type=int, default=1)
     ap.add_argument("--vllm-mem", type=float, default=0.5)
     ap.add_argument("--save-every", type=int, default=25)
+    ap.add_argument("--resume-every", type=int, default=0,
+                    help="keep one trainer checkpoint (adapter, optimizer, scheduler, data position) every N steps")
+    ap.add_argument("--resume", action="store_true", help="continue from the latest trainer checkpoint, if any")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--check-reward", default="", help="stored tries.jsonl files (comma-separated): check the reward and exit")
     a = ap.parse_args()
@@ -173,7 +176,9 @@ def main() -> None:
         vllm_max_model_length=max(prompt_tokens) + a.max_completion + 16,
         vllm_importance_sampling_correction=False,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
-        logging_steps=1, save_strategy="no", report_to=[], remove_unused_columns=False,
+        logging_steps=1, report_to=[], remove_unused_columns=False,
+        **({"save_strategy": "steps", "save_steps": a.resume_every, "save_total_limit": 1} if a.resume_every
+           else {"save_strategy": "no"}),
     )
 
     stamps = []
@@ -215,7 +220,10 @@ def main() -> None:
         vg._iter_named_params = renamed
     torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
-    trainer.train()
+    last = sorted((out / "trainer").glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1])) if a.resume else []
+    if last:
+        print(f"resuming from {last[-1]}", flush=True)
+    trainer.train(resume_from_checkpoint=str(last[-1]) if last else None)
     trainer.model.save_pretrained(str(out / "adapter"))
     log = trainer.state.log_history
     (out / "train_log.json").write_text(json.dumps(log, indent=1))

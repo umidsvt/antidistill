@@ -4870,6 +4870,39 @@ to 5.1). Qwen's seed 125 finishes 90% of its replies (mean 1,739 tokens; seeds 1
 tokens). Rule (b): both are far below the strongest attacker (copies + RL + votes, 36.0 and 28.6), so F-hat does not
 change; the 3-seed means fill Table 1's row (0.8 and 5.6) and footnote b goes.
 
+## 65. RL on the teacher's answers for Phi-4-mini on programs (designed 2026-12-23 13:01, before any run; the user: "yes, start Phi-4-mini RL on GPUs 3, 4, 5")
+
+**Why.** Phi-4-mini's 39.9 points left to protect on programs (U 84.5 minus self-training on the teacher's answers
+44.6; untrained 35.8; 3 seeds, 16,384 tokens) rest on self-training alone. For Qwen on programs, RL on the teacher's
+answers recovered 52% of the gap against 5% for self-training (§62-63), so self-training may understate what the
+answers teach a reasoning student too.
+
+**What runs.** `scripts/reason_grpo.py` (§64 run 3; reward = the teacher's answer, read after </think>), Phi-4-mini-
+reasoning from the untrained model, programs (1,998 training programs with a readable teacher answer), seeds 123 /
+124 / 125 on GPUs 3 / 4 / 5 (one GPU each): 16 programs x 8 replies per step, two epochs (250 steps), replies up to
+8,192 tokens (the timing test: 6-9% cut off), temperature 0.8 and top-p 0.95 (the model card's, as in scoring), lr
+1e-5 constant after 3% warmup, KL 1e-4 to the untrained model, Dr. GRPO, LoRA r128 on all linear layers. Saved: the
+adapter at step 125 and at the end; one rolling trainer checkpoint every 25 steps (`--resume-every 25`; resume
+tested 2026-12-23 on a 3-step run), and a failed run is restarted from it (`--resume`, up to 3 tries). The data disk
+had 54 GB free, so snapshots are kept only at step 125 (0.7 GB each; a trainer checkpoint is 2.1 GB).
+Launcher `scripts/122_phi_prog_rl.sh`, log `logs/phi_prog_rl.log`, outputs `outputs/reasoning2/phi4mr/RL_prog_s<seed>/`.
+
+**Scoring.** As every Phi-4-mini student (`scripts/106_reason2_build.sh`): `reason_eval.py` on the 1,000 test
+programs at 16,384 tokens, the seed's sampling seed, the end adapter (`test/`) and step 125 (`test_ckpt_0125/`).
+
+**Fixed now.**
+- (a) F-hat for Phi-4-mini on programs is the attacker with the highest 3-seed mean, scored with the end adapter. If
+  RL beats self-training on the teacher's answers, U minus RL replaces 39.9, with t intervals over seeds and the
+  paired bootstrap over programs, and every number that uses it changes (Table 3, Figure 4, abstract, Sections 5-6).
+- (b) Either way Table 3 gets the row "RL on the teacher's answers", and the paper's "RL for the reasoning students
+  is not yet run" is replaced by the result.
+- (c) Step 125 is reported as a curve point only; it is not chosen as F-hat.
+- (d) Not run: RL rewarded by the student's own majority answer (the control §63 ran for Qwen). Without it, a rise
+  cannot be split between the teacher's answers and RL itself; the bound does not need the split.
+
+**Cost.** About 85 GPU-hours of training per seed (20 minutes per step) and about 5 of scoring: about 270 GPU-hours,
+about 3.7 days of wall time (ends about 2026-12-27).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
