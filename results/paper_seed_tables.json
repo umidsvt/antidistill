@@ -720,5 +720,99 @@
     32.26666666666667
    ]
   }
+ },
+ "Programs, Qwen: four epochs": {
+  "accuracy": {
+   "untrained": [
+    9.2,
+    9.7,
+    9.2
+   ],
+   "answers only (B1)": [
+    2.9,
+    3.8,
+    1.8
+   ],
+   "+ RL (B5)": [
+    3.8,
+    5.5,
+    2.3
+   ],
+   "answers + copies": [
+    0.0,
+    0.1,
+    0.1
+   ],
+   "+ RL": [
+    0.2,
+    0.1,
+    0.7
+   ],
+   "self-training, own majority": [
+    11.5,
+    11.4,
+    9.6
+   ],
+   "self-training, teacher's answers": [
+    12.8,
+    13.1,
+    11.2
+   ],
+   "RL from the untrained student": [
+    41.0,
+    35.3,
+    47.7
+   ],
+   "open model's solutions (R)": [
+    22.1,
+    22.2,
+    20.8
+   ],
+   "teacher's solutions (U)": [
+    71.0,
+    72.6,
+    70.1
+   ],
+   "RL, three epochs": [
+    52.1,
+    43.2,
+    44.4
+   ],
+   "RL, four epochs": [
+    59.1,
+    52.7,
+    52.2
+   ]
+  },
+  "bootstrap": {
+   "RL, four epochs - RL from the untrained student": [
+    11.333333333333334,
+    15.299999999999999
+   ],
+   "RL, three epochs - RL from the untrained student": [
+    3.2000000000000006,
+    7.266666666666667
+   ],
+   "RL, four epochs - RL, three epochs": [
+    6.066666666666666,
+    10.200000000000001
+   ],
+   "teacher's solutions (U) - RL, four epochs": [
+    14.1,
+    19.066666666666666
+   ],
+   "RL, four epochs - open model's solutions (R)": [
+    30.633333333333336,
+    35.333333333333336
+   ],
+   "RL, four epochs - self-training, teacher's answers": [
+    40.06666666666667,
+    44.63333333333333
+   ],
+   "RL, four epochs - untrained": [
+    43.1,
+    47.56666666666666
+   ]
+  }
  }
 }

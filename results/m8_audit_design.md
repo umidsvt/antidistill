@@ -4870,6 +4870,27 @@ to 5.1). Qwen's seed 125 finishes 90% of its replies (mean 1,739 tokens; seeds 1
 tokens). Rule (b): both are far below the strongest attacker (copies + RL + votes, 36.0 and 28.6), so F-hat does not
 change; the 3-seed means fill Table 1's row (0.8 and 5.6) and footnote b goes.
 
+**Result of run 1** (2026-12-24 10:18; `python3 -I scripts/paper_seed_tables.py`, column "Programs, Qwen: four epochs", and
+`scripts/prog_rl4_rules.py` -> `results/prog_rl4_rules.json`; both runs finished 2026-12-23 14:16). Each run continued
+its own seed's two-epoch adapter for 248 steps. Test programs solved, seeds 123 / 124 / 125:
+
+| Epochs | Seeds | Mean (95% t interval) |
+| --- | --- | --- |
+| two (`B3_Q`) | 41.0 / 35.3 / 47.7 | 41.3 (25.9 to 56.8) |
+| three (step 125) | 52.1 / 43.2 / 44.4 | 46.6 (34.6 to 58.6) |
+| four (`B3x2_Q`) | 59.1 / 52.7 / 52.2 | 54.7 (45.1 to 64.2) |
+
+- Four against two: +13.3 (seeds -5.7 to 32.4; programs 11.3 to 15.3; +18.1, +17.4, +4.5 by seed); four against
+  three: +8.1 (4.9 to 11.3; 6.1 to 10.2), so accuracy was still rising. Checks: 98.8-99.9% of the final replies finish
+  (mean 2,410-2,910 tokens), 680-709 distinct answers per 1,000 programs.
+- **Rule (a): four epochs have the higher mean and become F-hat for Qwen on programs.** They recover 73% of the gap
+  (61.9 points); U minus F-hat = 16.6 (6.2 to 26.9; programs 14.1 to 19.1), 27% of the gap, in place of 29.9 (48%).
+  F-hat minus R = +33.0 (24.2 to 41.7; 30.6 to 35.3); F-hat minus self-training = +42.3 (33.5 to 51.1; 40.1 to 44.6).
+- Defenses against the new F-hat (Qwen, programs): summary -46.6 (-54.6 to -38.6), rewriting -40.3 (-61.2 to -19.3),
+  worse on every seed; ADS still protects U - ADS = 0.9 (-0.3 to 2.2).
+- What the paper must say: the length was extended after seeing seed 123's test result, which favors the attacker;
+  Llama was trained for two epochs only (9.2, below R's 20.7, which sets its bound); four epochs may not be the limit.
+
 ## 65. RL on the teacher's answers for Phi-4-mini on programs (designed 2026-12-23 13:01, before any run; the user: "yes, start Phi-4-mini RL on GPUs 3, 4, 5")
 
 **Why.** Phi-4-mini's 39.9 points left to protect on programs (U 84.5 minus self-training on the teacher's answers
