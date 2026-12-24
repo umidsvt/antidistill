@@ -4924,6 +4924,32 @@ programs at 16,384 tokens, the seed's sampling seed, the end adapter (`test/`) a
 **Cost.** About 85 GPU-hours of training per seed (20 minutes per step) and about 5 of scoring: about 270 GPU-hours,
 about 3.7 days of wall time (ends about 2026-12-27).
 
+## 66. Four epochs of RL for Llama on programs (designed 2026-12-24 10:32, before any run; the user: "yes, queue Llama RL ... if they are busy you can queue them")
+
+**Why.** After §64 run 1, Table 1's programs row "RL from I_0" shows four epochs for Qwen (54.7) and two for Llama (9.2).
+Equal training makes the row comparable, and tests whether Llama's bound (44.4 points, set by R = 20.7) survives longer RL.
+
+**What runs.** As §64 run 1, for Llama: each seed's two-epoch adapter (`B3_B_s123`, `_s124`, `_s125`: 5.0 / 12.1 /
+10.4) continued for two more epochs (248 steps), optimizer restarted, KL reference the untrained student; lr 1e-5,
+temperature 0.8, replies up to 4,096 tokens, 16 programs x 8 replies. Scored at the end and at step 125 (three epochs)
+on the 1,000 test programs at 8,192 tokens. Only the step-125 snapshot is kept (disk). Outputs
+`outputs/rg/prog/students/B3x2_B_s<seed>/`; launcher `scripts/123_llama_rl4.sh`, log `logs/llama_rl4.log`.
+
+**GPUs.** 1 and 2 only, as the user named them; khizar's vLLM job holds both at launch, so the runs are queued. A GPU is
+taken only after 10 minutes in a row with no process on it, so that a pause between another person's runs is not taken
+for a free GPU. Each seed keeps its GPU from training through scoring; the third seed starts when one is released.
+
+**Fixed now.**
+- (a) Table 1's row shows four epochs for both students, and its footnote gives both two-epoch values.
+- (b) F-hat for Llama on programs is the attacker with the highest 3-seed mean, as before; if two epochs have the
+  higher mean, F-hat stays there and the footnote says so.
+- (c) The bound is U - max(R, F-hat): it stays 44.4 unless the four-epoch mean passes R's 20.7; then U - F-hat
+  replaces it everywhere (abstract, introduction, Figures 1 and 4, Tables 1 and 4, Sections 4-6).
+- (d) Unlike Qwen's, Llama's length is fixed before any of its own four-epoch results is seen.
+
+**Cost.** About 17 hours per seed and half an hour of scoring: about 53 GPU-hours, about 35 hours on two GPUs once
+they are free.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
