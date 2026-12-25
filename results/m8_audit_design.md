@@ -4924,6 +4924,22 @@ programs at 16,384 tokens, the seed's sampling seed, the end adapter (`test/`) a
 **Cost.** About 85 GPU-hours of training per seed (20 minutes per step) and about 5 of scoring: about 270 GPU-hours,
 about 3.7 days of wall time (ends about 2026-12-27).
 
+**Observed 2026-12-25 00:35: all three runs broke down (steps 92-97 of 248; nothing scored).** Reward rose from about
+0.35 to about 0.5 by step 60, then fell to 0.05 / 0.00 / 0.00 (seeds 123 / 124 / 125) while replies cut off at 8,192
+tokens went from about 0.12 to 0.95 / 1.00 / 1.00. Entropy per token rose from the start, before the reward fell: about
+0.25 (step 1), 0.29-0.33 (step 61), 0.34-0.49 (step 76), 1.1-1.6 (step 91, seeds 124 and 125); KL to the untrained
+model went from 0.01-0.02 at step 61 to 0.2-0.8 at step 91. With every reward 0 there is no reward signal left, so the
+runs are not expected to recover.
+Likely cause, not yet tested: training sampled with top-p 0.95 (the model card's value) while the loss uses the full
+distribution's log-probabilities and the trainer's importance correction was switched off
+(`vllm_importance_sampling_correction=False` in `reason_grpo.py`). Words outside the top 95% are never sampled, so
+training never pushes them down. Wrong replies are longer than right ones, so the net update lowers the sampled words
+and the unsampled ones gain probability. The Qwen and Llama RL runs (`kk_grpo.py`) sampled with top-p 1.0 and stayed
+stable over 248 steps (Qwen: KL 0.05-0.1, 0-9% cut off). Other differences (student, reply length, TRL version) are
+not ruled out. The replies were not logged, so their text has not been read.
+The step-75 trainer checkpoints are kept in `RL_prog_s<seed>/keep/` (hard links). What to do next is the user's
+decision; none of these runs is a result.
+
 ## 66. Four epochs of RL for Llama on programs (designed 2026-12-24 10:32, before any run; the user: "yes, queue Llama RL ... if they are busy you can queue them")
 
 **Why.** After §64 run 1, Table 1's programs row "RL from I_0" shows four epochs for Qwen (54.7) and two for Llama (9.2).
