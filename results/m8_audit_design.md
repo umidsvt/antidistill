@@ -4979,3 +4979,31 @@ they are free.
 - Javaheri et al., arXiv 2609.35699 (Table 1).
 - Diao et al., LADS, arXiv 2605.18829; Fang et al., arXiv 2602.03396 (not yet read in full).
 - Our NeurIPS 2026 paper, *Evaluating an Evaluation* (`../papers/NeurIPS_2026_Unlearning_Camera_Ready.pdf`), Definition 1, Proposition 1, Section 6.8.
+
+## 67. Restart of the Phi-4-mini RL runs with top-p 1.0 (designed 2026-12-25 00:49, before any run; the user: "yes, stop them and restart with top-p 1.0")
+
+**Why.** The three §65 runs broke down after about step 70 (§65, "Observed 2026-12-25"). The user approved stopping
+them and restarting all three seeds from the beginning.
+
+**What changes from §65.** (1) Training samples with top-p 1.0 instead of 0.95, as the Qwen and Llama RL runs did.
+(2) A run stops by itself when more than 30% of the replies are cut off at 8,192 tokens in each of 5 steps in a row
+(`stopped.json`; no end adapter is written and nothing is scored). (3) One reply for each of 4 problems per step is
+saved (`samples.jsonl`), and entropy and KL are printed every step. Everything else is as in §65: untrained
+Phi-4-mini-reasoning, 1,998 programs, 16 x 8 replies per step, two epochs, 8,192 tokens, temperature 0.8, lr 1e-5, KL
+1e-4, LoRA r128, seeds 123 / 124 / 125 on GPUs 3 / 4 / 5. Scoring is unchanged: 16,384 tokens, the model card's
+temperature 0.8 and top-p 0.95, as every Phi-4-mini student.
+
+**Fixed now.** Rules (a)-(d) of §65 apply to these runs. The §65 runs give no number for the paper; the paper's
+account of deviations says that a first attempt with top-p 0.95 broke down and was restarted, and their GPU time
+(about 107 GPU-hours) is counted in the compute table. If the guard stops a run, it is reported and nothing is
+restarted without the user.
+
+**Test of the explanation in §65.** If top-p caused the breakdown, entropy per token should stay near its start: the
+§65 runs had 0.29-0.33 at step 61 and 0.34-0.49 at step 76 from about 0.25. The values at the same steps are reported.
+The starting value itself can differ, because top-p 1.0 also samples the unlikely words.
+
+**Files.** Launcher `scripts/124_phi_prog_rl_topp1.sh`, log `logs/phi_prog_rl_topp1.log`, outputs
+`outputs/reasoning2/phi4mr/RL_prog_s<seed>/`. The §65 outputs, with their step-75 checkpoints, move to
+`RL_prog_s<seed>_topp095_failed/`.
+
+**Cost.** As §65: about 85 GPU-hours of training and 5 of scoring per seed.
