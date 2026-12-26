@@ -1,0 +1,163 @@
+{
+ "accuracy": {
+  "untrained": {
+   "seeds": [
+    2.6,
+    3.0,
+    3.0
+   ],
+   "mean": [
+    2.87,
+    2.29,
+    3.44
+   ]
+  },
+  "two epochs": {
+   "seeds": [
+    5.0,
+    12.1,
+    10.4
+   ],
+   "mean": [
+    9.17,
+    -0.04,
+    18.38
+   ]
+  },
+  "four epochs": {
+   "seeds": [
+    11.1,
+    11.8,
+    12.8
+   ],
+   "mean": [
+    11.9,
+    9.78,
+    14.02
+   ]
+  },
+  "open model's solutions": {
+   "seeds": [
+    17.8,
+    22.0,
+    22.4
+   ],
+   "mean": [
+    20.73,
+    14.4,
+    27.06
+   ]
+  },
+  "U": {
+   "seeds": [
+    66.1,
+    64.5,
+    64.9
+   ],
+   "mean": [
+    65.17,
+    63.1,
+    67.24
+   ]
+  },
+  "defense summary": {
+   "seeds": [
+    8.7,
+    8.5,
+    9.0
+   ],
+   "mean": [
+    8.73,
+    8.11,
+    9.36
+   ]
+  },
+  "defense rewrite": {
+   "seeds": [
+    16.4,
+    15.2,
+    15.7
+   ],
+   "mean": [
+    15.77,
+    14.27,
+    17.26
+   ]
+  },
+  "defense ads": {
+   "seeds": [
+    65.8,
+    64.5,
+    65.2
+   ],
+   "mean": [
+    65.17,
+    63.55,
+    66.78
+   ]
+  }
+ },
+ "gap": 62.3,
+ "share of the gap recovered": {
+  "two epochs": 10.1,
+  "four epochs": 14.5,
+  "open model's solutions": 28.7
+ },
+ "left (U - four epochs)": [
+  53.27,
+  49.46,
+  57.07
+ ],
+ "left, share of the gap": 85.5,
+ "defense - four epochs": {
+  "defense summary": [
+   -3.17,
+   -4.93,
+   -1.4
+  ],
+  "defense rewrite": [
+   3.87,
+   0.72,
+   7.01
+  ],
+  "defense ads": [
+   53.27,
+   50.16,
+   56.37
+  ]
+ },
+ "defense - two epochs (as published in the draft)": {
+  "defense summary": [
+   -0.43,
+   -9.74,
+   8.87
+  ],
+  "defense rewrite": [
+   6.6,
+   -4.08,
+   17.28
+  ],
+  "defense ads": [
+   56.0,
+   45.25,
+   66.75
+  ]
+ },
+ "U - defense": {
+  "defense summary": [
+   56.43,
+   54.35,
+   58.52
+  ],
+  "defense rewrite": [
+   49.4,
+   48.74,
+   50.06
+  ],
+  "defense ads": [
+   0.0,
+   -0.75,
+   0.75
+  ]
+ }
+}

@@ -4966,19 +4966,27 @@ for a free GPU. Each seed keeps its GPU from training through scoring; the third
 **Cost.** About 17 hours per seed and half an hour of scoring: about 53 GPU-hours, about 35 hours on two GPUs once
 they are free.
 
-## Sources
+**Result (scored 2026-12-25 12:29 to 2026-12-26 01:48; processed 2026-12-26).** Test programs, seeds 123 / 124 / 125:
 
-- Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
-- Ding et al. (PART), arXiv 2510.11545 — `results/m4_part_design.md` §0–1.
-- Savani et al., Antidistillation Sampling, arXiv 2504.13146.
-- Li et al., DOGe, arXiv 2505.19504.
-- Allouah et al., The Distillation Game, arXiv 2605.22737 (Table 1, Appendix C.2).
-- Ma et al., Trace rewriting, arXiv 2602.15143.
-- Hartman et al., TARS, arXiv 2604.23238; TraceGuard, ICML 2026 workshop (OpenReview vW0SgjtZlU).
-- Jiang, DistillGuard, arXiv 2603.07835 (Appendix B).
-- Javaheri et al., arXiv 2609.35699 (Table 1).
-- Diao et al., LADS, arXiv 2605.18829; Fang et al., arXiv 2602.03396 (not yet read in full).
-- Our NeurIPS 2026 paper, *Evaluating an Evaluation* (`../papers/NeurIPS_2026_Unlearning_Camera_Ready.pdf`), Definition 1, Proposition 1, Section 6.8.
+| Llama, RL from the untrained student | 123 | 124 | 125 | mean (t, 95%) |
+|---|---|---|---|---|
+| two epochs (§63) | 5.0 | 12.1 | 10.4 | 9.2 (0.0 to 18.4) |
+| three epochs | 8.8 | 12.3 | 11.9 | 11.0 (6.2 to 15.8) |
+| four epochs | 11.1 | 11.8 | 12.8 | **11.9** (9.8 to 14.0) |
+
+Paired differences (t over seeds; bootstrap over programs): four - two epochs +2.7 (-5.2 to 10.7; 1.4 to 4.1); four -
+three +0.9 (-2.6 to 4.4; -0.4 to 2.2); R - four epochs +8.8 (4.2 to 13.5; 7.0 to 10.7); four epochs - self-training on
+the teacher's answers +7.6 (5.7 to 9.5; 6.3 to 9.0).
+
+- Rule (a): Table 1's row shows four epochs for both students; the footnote gives the two-epoch values (9.2, 41.3).
+- Rule (b): four epochs has the higher mean, so F-hat for Llama on programs is 11.9: 14% of the 62.3-point gap (two
+  epochs: 10%).
+- Rule (c): 11.9 is below R's 20.7 (29% of the gap), so the bound stays 44.4 points (71%), and so do the defense
+  margins against max(R, F-hat).
+- The gain over two epochs comes from seed 123 (+6.1) and seed 125 (+2.4); seed 124 moved by -0.3.
+- Checks: each run started from its seed's two-epoch adapter and ran 248 steps; 98.5-99.3% of replies finished; 639-659
+  distinct answers in 1,000 replies. 43 GPU-hours of training. Numbers: `scripts/prog_rl4_rules.py B` ->
+  `results/prog_rl4_rules_llama.json`, and the column "Programs, Llama: four epochs" of `scripts/paper_seed_tables.py`.
 
 ## 67. Restart of the Phi-4-mini RL runs with top-p 1.0 (designed 2026-12-25 00:49, before any run; the user: "yes, stop them and restart with top-p 1.0")
 
@@ -5007,3 +5015,32 @@ The starting value itself can differ, because top-p 1.0 also samples the unlikel
 `RL_prog_s<seed>_topp095_failed/`.
 
 **Cost.** As §65: about 85 GPU-hours of training and 5 of scoring per seed.
+
+**Observed 2026-12-26 11:23 (steps 94 / 98 / 100 of 248; nothing scored).** The explanation in §65 passes its test:
+entropy per token stayed near its start, 0.258 / 0.255 / 0.262 at step 61 and 0.245 / 0.240 / 0.272 at step 76 (seeds
+123 / 124 / 125; the §65 runs: 0.29-0.33 and 0.34-0.49), and at step 88 it was 0.24-0.26 against 0.51-1.36. Seeds 124
+and 125: reward about 0.5 and 10-14% of replies cut off after step 90, where none of the §65 replies finished.
+Seed 123 is different: from step 87 its replies lengthen (about 5,000 to 6,000 tokens) and 21-39% are cut off per step,
+not yet above 30% five steps in a row, so the guard has not fired. Reward holds at 0.39-0.54 and entropy at 0.25, so
+this is not §65's breakdown. Its KL (batch mean) jumped to 1.7 million at step 82 (loss 133) and to 1,722 at step 93,
+and rose to 0.1-0.5 in most steps from 87 on. The KL term contains exp(reference log-probability - student
+log-probability), so a few words that the student finds very unlikely and the untrained model does not can produce such
+values; the logged gradient norm did not jump. Whether this caused the longer replies is not known. The cut-off replies
+that were read (3) are readable text that repeats the same trace. Its step-75 checkpoint is kept in
+`RL_prog_s123/keep/` (hard link).
+Step 95 of seed 123, logged at about 11:26, is worse: reward 0.26, 55% cut off, KL 0.72, entropy still 0.25. With step
+94 (39%) that makes two steps in a row above 30%; three more would trigger the guard, at step 98.
+
+## Sources
+
+- Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
+- Ding et al. (PART), arXiv 2510.11545 — `results/m4_part_design.md` §0–1.
+- Savani et al., Antidistillation Sampling, arXiv 2504.13146.
+- Li et al., DOGe, arXiv 2505.19504.
+- Allouah et al., The Distillation Game, arXiv 2605.22737 (Table 1, Appendix C.2).
+- Ma et al., Trace rewriting, arXiv 2602.15143.
+- Hartman et al., TARS, arXiv 2604.23238; TraceGuard, ICML 2026 workshop (OpenReview vW0SgjtZlU).
+- Jiang, DistillGuard, arXiv 2603.07835 (Appendix B).
+- Javaheri et al., arXiv 2609.35699 (Table 1).
+- Diao et al., LADS, arXiv 2605.18829; Fang et al., arXiv 2602.03396 (not yet read in full).
+- Our NeurIPS 2026 paper, *Evaluating an Evaluation* (`../papers/NeurIPS_2026_Unlearning_Camera_Ready.pdf`), Definition 1, Proposition 1, Section 6.8.

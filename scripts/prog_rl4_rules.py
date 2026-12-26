@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""m8 §64 rule (a): Qwen on programs with four-epoch RL from the untrained student as the strongest answers-only
+"""m8 §64 rule (a) (Qwen) and §66 (Llama, argument "B"): programs with four-epoch RL from the untrained student as the strongest answers-only
 attacker (F-hat). Shares of the gap and defense margins, seeds 123-125, from the stored per-program verdicts.
-Run: python3 -I scripts/prog_rl4_rules.py   -> results/prog_rl4_rules.json"""
+Run: python3 -I scripts/prog_rl4_rules.py [Q|B]   -> results/prog_rl4_rules.json, prog_rl4_rules_llama.json"""
 import json
 import math
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "outputs"
 SEEDS = (123, 124, 125)
+K = sys.argv[1] if sys.argv[1:] else "Q"
 
 
 def acc(d):
@@ -23,9 +25,9 @@ def tci(xs):
 
 
 G = "rg/prog/students"
-S = {n: [acc(f"{G}/{d}_Q_s{s}/test") for s in SEEDS] for n, d in
+S = {n: [acc(f"{G}/{d}_{K}_s{s}/test") for s in SEEDS] for n, d in
      (("untrained", "I0"), ("two epochs", "B3"), ("four epochs", "B3x2"), ("open model's solutions", "WC"), ("U", "U"))}
-S |= {f"defense {n}": [acc(f"defense/prog/students/{n}_Q_s{s}/test") for s in SEEDS] for n in ("summary", "rewrite", "ads")}
+S |= {f"defense {n}": [acc(f"defense/prog/students/{n}_{K}_s{s}/test") for s in SEEDS] for n in ("summary", "rewrite", "ads")}
 out = {"accuracy": {k: {"seeds": [round(x, 1) for x in v], "mean": tci(v)} for k, v in S.items()}}
 mean = {k: sum(v) / 3 for k, v in S.items()}
 gap = mean["U"] - mean["untrained"]
@@ -38,5 +40,5 @@ out["defense - four epochs"] = {k: tci([a - b for a, b in zip(S[k], S["four epoc
 out["defense - two epochs (as published in the draft)"] = {k: tci([a - b for a, b in zip(S[k], S["two epochs"])])
                                                            for k in S if k.startswith("defense")}
 out["U - defense"] = {k: tci([u - a for u, a in zip(S["U"], S[k])]) for k in S if k.startswith("defense")}
-(ROOT.parent / "results/prog_rl4_rules.json").write_text(json.dumps(out, indent=1))
+(ROOT.parent / f"results/prog_rl4_rules{'_llama' if K == 'B' else ''}.json").write_text(json.dumps(out, indent=1))
 print(json.dumps(out, indent=1))

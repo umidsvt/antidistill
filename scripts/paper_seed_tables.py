@@ -145,15 +145,17 @@ for m in ("Llama", "Qwen"):
     COMPARE[k] = [("RL from the untrained student", x) for x in
                   ("untrained", "self-training, teacher's answers", "open model's solutions (R)")] + \
                  [("teacher's solutions (U)", "RL from the untrained student")]
-# m8 §63-64: Qwen on programs, RL from the untrained student continued to four epochs (three: step 125). Own column, last
-k = "Programs, Qwen: four epochs"
-COLUMNS[k] = COLUMNS["Programs, Qwen"] + [
-    ("RL, three epochs", lambda s: from_tries(f"{G}/B3x2_Q_s{s}/test_ckpt_0125")),
-    ("RL, four epochs", lambda s: from_tries(f"{G}/B3x2_Q_s{s}/test"))]
-COMPARE[k] = [("RL, four epochs", "RL from the untrained student"), ("RL, three epochs", "RL from the untrained student"),
-              ("RL, four epochs", "RL, three epochs"), ("teacher's solutions (U)", "RL, four epochs"),
-              ("RL, four epochs", "open model's solutions (R)"), ("RL, four epochs", "self-training, teacher's answers"),
-              ("RL, four epochs", "untrained")]
+# m8 §63-64 (Qwen), §66 (Llama): RL from the untrained student on programs continued to four epochs (three: step 125).
+# Own columns, last, so that the resamples of the others do not move
+for m, key in (("Qwen", "Q"), ("Llama", "B")):
+    k = f"Programs, {m}: four epochs"
+    COLUMNS[k] = COLUMNS[f"Programs, {m}"] + [
+        (n, (lambda t, key: lambda s: from_tries(f"{G}/B3x2_{key}_s{s}/{t}"))(t, key))
+        for n, t in (("RL, three epochs", "test_ckpt_0125"), ("RL, four epochs", "test"))]
+    COMPARE[k] = [("RL, four epochs", "RL from the untrained student"), ("RL, three epochs", "RL from the untrained student"),
+                  ("RL, four epochs", "RL, three epochs"), ("teacher's solutions (U)", "RL, four epochs"),
+                  ("RL, four epochs", "open model's solutions (R)"), ("RL, four epochs", "self-training, teacher's answers"),
+                  ("RL, four epochs", "untrained")]
 
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),
