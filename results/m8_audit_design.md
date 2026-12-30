@@ -5031,6 +5031,28 @@ that were read (3) are readable text that repeats the same trace. Its step-75 ch
 Step 95 of seed 123, logged at about 11:26, is worse: reward 0.26, 55% cut off, KL 0.72, entropy still 0.25. With step
 94 (39%) that makes two steps in a row above 30%; three more would trigger the guard, at step 98.
 
+**Outcome, read 2026-12-30: the guard stopped all three runs (nothing scored, no end adapter).**
+
+| seed | stopped at step | time | last checkpoint saved | GPU-hours |
+|---|---|---|---|---|
+| 123 | 98 | 2026-12-26 12:54 | 75 | 36.0 |
+| 124 | 120 | 2026-12-26 20:09 | 100 | 43.3 |
+| 125 | 128 | 2026-12-26 22:01 | 125 | 45.1 |
+
+Together 124.4 GPU-hours, after about 107 for §65. The pattern is the same in all three seeds. Reward rose from
+0.31-0.37 (steps 1-10) to about 0.5, then replies lengthened and the share cut off at 8,192 tokens went from 0.1-0.2 to
+0.77-0.98 within about 10 steps; reward fell to 0.02-0.18. Entropy stayed at 0.22-0.29, so top-p 1.0 removed §65's
+rise in entropy but not the breakdown: top-p was at most part of the cause. Among finished replies the share
+reaching the teacher's answer kept rising (0.35-0.42 to 0.68-0.72) and their length grew from about 4,000 to 5,300-5,500 tokens.
+The last saved replies of seed 124 repeat "Wait, no." to the limit; those read of seeds 123 and 125 go over the same trace again.
+KL to the untrained model grew steadily in every seed (median per 10 steps 0.002 to 0.1-0.8). Single-step KL jumps
+occurred in every seed, but in seed 124 only at step 119, after the breakdown began, so they are not needed for it.
+Checked and ruled out: a mismatch between the short and long position-encoding tables of Phi-4-mini (transformers
+switches at 4,096 tokens, vLLM does not); the two tables in the model's config are identical.
+Not known: whether the 8,192-token limit, the step size or the weak KL penalty (1e-4) starts it. The Qwen and Llama
+runs used the same step size and penalty, with replies up to 4,096 tokens, and stayed stable.
+What to do next is the user's decision.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
