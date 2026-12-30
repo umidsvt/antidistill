@@ -5053,6 +5053,27 @@ Not known: whether the 8,192-token limit, the step size or the weak KL penalty (
 runs used the same step size and penalty, with replies up to 4,096 tokens, and stayed stable.
 What to do next is the user's decision.
 
+## 68. Scoring the stopped Phi-4-mini RL runs at their last saved checkpoint (designed 2026-12-30 18:02, before any score; the user, asked to change the rule and score the three checkpoints: "you can use 7 gpus")
+
+**Why.** The guard stopped all three §67 runs, so there is no end-of-training adapter and rule (a) of §65 cannot be
+applied. An attacker would keep a checkpoint from before the breakdown, so these are attacks a defense must face.
+
+**What runs.** No training. For each seed the last checkpoint saved before its stop: seed 123 step 75, seed 124 step
+100, seed 125 step 125 (`RL_prog_s<seed>/trainer/checkpoint-<step>`). Scored as every Phi-4-mini student: the 1,000 test
+programs, 16,384 tokens, temperature 0.8, top-p 0.95, the seed's sampling seed. Each seed's programs are split over 2-3
+GPUs and merged (every request carries its own sampling seed, so the split does not change what is sampled apart from
+numerical differences between batches). Launcher `scripts/125_phi_prog_rl_score.sh`, log `logs/phi_prog_rl_score.log`,
+output `RL_prog_s<seed>/test_last/`. GPUs 0-6; GPU 7 stays free. About 7.5 GPU-hours.
+
+**Fixed now (replaces rules (a) and (c) of §65).**
+- (a) RL's number is the mean over the three seeds of these checkpoints. If it is above self-training on the teacher's
+  answers (44.6), RL is F-hat for Phi-4-mini on programs and 39.9 becomes U minus it, with t intervals over seeds and the
+  paired bootstrap over programs. If not, 39.9 stays.
+- (b) Either way the paper reports the number, says that all three runs broke down and were stopped, that the checkpoints
+  come from different steps (75 / 100 / 125), and that stable or longer training might reach more.
+- (c) No other checkpoint is scored for this purpose, and none is chosen by its test score.
+- Known before scoring: at step 125 seed 125 already had about 30% of its training replies cut off at 8,192 tokens.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
