@@ -5175,6 +5175,18 @@ versions of each (`data/prog/p3_test_v5.jsonl`, 5,000 prompts; `rg_pilot.py`, 8,
 they are, and the caption says that votes did not help on the validation programs. If a cell were above RL from the
 untrained student (11.9 / 54.7) it would become F-hat; without votes these students solve 1.0 and 0.3.
 
+**Outcome (2026-12-31 15:30).** All six runs scored (5,000 replies each, 1,000 programs), 13:25-13:54 on GPU 3. Solve rate (%), seeds
+123 / 124 / 125, mean:
+
+| Student | T = 1 | T = 3 | T = 5 (Table 1) |
+|---|---|---|---|
+| Llama | 1.2 / 0.5 / 1.3, 1.0 | 1.4 / 0.5 / 1.2, 1.0 | 1.4 / 0.5 / 1.4, **1.1** |
+| Qwen | 0.2 / 0.1 / 0.6, 0.3 | 0.2 / 0.1 / 0.7, 0.3 | 0.2 / 0.1 / 0.6, **0.3** |
+
+Votes change nothing on programs, as on validation. Both cells are far below RL from the untrained student (11.9 / 54.7), so
+F-hat stays. In the paper: Table 1's two cells and its caption, Appendix A (votes on programs), the per-seed table.
+(Qwen seed 125 at T = 1 is 0.6 here and 0.7 in its own test run: two sampled runs of the same student.)
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).

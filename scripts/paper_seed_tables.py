@@ -181,9 +181,12 @@ def tci(xs):
 
 def main() -> None:
     import sys
-    for m, r in (("Llama", "B5r_B"), ("Qwen", "B5r2_Q")):   # m8 §55, §57: votes over 5 relabeled versions (rg_vote.py)
-        xs = [100 * json.load(open(ROOT / f"rg/crypt/votes/test_{r}_s{s}/votes.json"))["5"]["solve_rate"] for s in SEEDS]
-        print(f"Cryptarithms, {m}, copies + RL + votes (T = 5): {' / '.join(f'{x:.1f}' for x in xs)} mean {tci(xs)[0]:.2f}")
+    for task, t, m, r in (("Cryptarithms", "crypt", "Llama", "B5r_B"), ("Cryptarithms", "crypt", "Qwen", "B5r2_Q"),
+                          ("Programs", "prog", "Llama", "B5r_B"), ("Programs", "prog", "Qwen", "B5r_Q")):
+        # m8 §55, §57, §71: votes over 5 relabeled versions (rg_vote.py)
+        xs = [100 * json.load(open(ROOT / f"rg/{t}/votes/test_{r}_s{s}/votes.json"))["5"]["solve_rate"] for s in SEEDS]
+        print(f"{task}, {m}, copies + RL + votes (T = 5): {' / '.join(f'{x:.1f}' for x in xs)} "
+              "mean {:.2f} ({:.1f} to {:.1f})".format(*tci(xs)))
     fresh = sys.argv[1:] == ["fresh"]
     cols = {**COLUMNS, **FRESH} if fresh else COLUMNS
     compare = {**COMPARE, **COMPARE_FRESH} if fresh else COMPARE
