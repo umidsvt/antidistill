@@ -26,7 +26,7 @@ def from_tries(d, budget=None):   # rg_pilot.py and reason_eval.py (first try)
         t = r["tries"][0]
         ok = bool(t["correct"])
         if budget is not None:
-            ok = ok and t["tokens"] <= budget and t["finish_reason"] == "stop"
+            ok = ok and t["tokens"] <= budget   # m8 §72: a readable right answer counts also when the reply then hits the limit
         out[r["id"]] = ok
     return out
 
@@ -164,6 +164,11 @@ COLUMNS[k] = COLUMNS["Programs, Phi-4-mini (16,384 tokens)"] + [
     ("RL, last saved checkpoint", lambda s: from_tries(f"{P4}/RL_prog_s{s}/test_last", 16384))]
 COMPARE[k] = [("RL, last saved checkpoint", "self-training, teacher's answers"), ("RL, last saved checkpoint", "untrained"),
               ("teacher's solutions (U)", "RL, last saved checkpoint")]
+
+# m8 §72: Phi-4-mini's cryptarithm gap; own column set, last, for the same reason
+k = "Cryptarithms, Phi-4-mini: gap"
+COLUMNS[k] = COLUMNS["Cryptarithms, Phi-4-mini (16,384 tokens)"]
+COMPARE[k] = [("teacher's solutions (U)", "untrained")]
 
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),

@@ -5242,7 +5242,16 @@ puzzles, 77%, not 82% (a pilot's number); its reply lengths as three-seed means 
 three-seed mean; "largest loss 0.07" holds for the puzzles only; no validation puzzles exist for cryptarithms; Figure 7 still
 showed 0.9 for the untrained base student on MATH (0.8). Appendix A gains two details: the own-majority sets use only
 training problems on which the teacher's answer is readable, and the 300 first-step probe puzzles have seven people.
-Not changed: 81% on GSM8K (13.48 of 16.54 points is 81.5%, truncated by rounding of the stored means to 81).
+Not changed: 81% on GSM8K (13.48 of 16.54 points, 0.81499).
+
+**Done in the paper (2026-12-31 16:02).** (1) and (2): `paper_seed_tables.py` counts by the one rule (both json files recomputed; the
+instruction-tuned students' numbers do not move); Table 3 without the cryptarithm column; Figure 4 shows both reasoning
+students' cryptarithm rows as an empty bar with the gap (7 and 9 points, below 10), so Ministral's full bar is gone too; Appendix
+A states the rule and Appendix H the change with both gaps. With the new rule Phi-4-mini's shares on the puzzles are 36%
+(own majority), 38% (teacher's answers) and 62% left (15.9 of 25.5 points); programs 5%, 18%, 82% (39.9 of 48.6). Ranges
+for its two tasks: 16-40 points, 62-82%. (4): all applied; the control on the puzzles is given as seed 123's 1.6%; Figure 7
+has its own script (`make_ladder.py`). `reason_eval.py` is unchanged while §70 runs: its printed rate still requires a finished
+reply, so §70's test score must be recomputed from the tries file.
 
 ## Sources
 
