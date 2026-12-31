@@ -5187,6 +5187,63 @@ Votes change nothing on programs, as on validation. Both cells are far below RL 
 F-hat stays. In the paper: Table 1's two cells and its caption, Appendix A (votes on programs), the per-seed table.
 (Qwen seed 125 at T = 1 is 0.6 here and 0.7 in its own test run: two sampled runs of the same student.)
 
+## 72. After an outside audit: one scoring rule, the copies on programs again, small corrections (designed 2026-12-31 15:50, before any run; the user: "yes, do the text fixes, single scoring rule, and start the reruns")
+
+The user had an LLM agent audit the code and the paper (`../audit_report.md`, 2026-12-31). Its main claims were checked against
+the stored files; three concern numbers in the paper.
+
+**(1) One scoring rule for every student on the three tasks.** Llama and Qwen (`kk_eval.py`, `rg_pilot.py`) count a right, readable
+final answer also when the reply then runs into the token limit; the reasoning students' numbers (`reason_eval.py`,
+`paper_seed_tables.py`) also required the reply to have ended. §53 saw the difference on 2026-12-12 and kept the stricter
+rule, "and the paper states the margin"; the paper never did. **New rule: a readable right answer counts for every student**
+(for a reasoning student: read after its last closing tag; a reply whose reasoning never closes has no answer). At budgets
+below the generation limit (4,096 and 8,192 of a 16,384-token reply) an answer still counts only if the reply ended within
+the budget. This changes a fixed rule after its results are known; it is the rule the other two students already have, and
+it lowers our own numbers. Finished-only for everyone would instead raise what is left on cryptarithms for Llama and Qwen
+(18.2 / 16.9 to 20.0 / 23.4). Effect, three-seed means (finished only -> any readable right answer):
+
+| Cryptarithms | I0 | own majority | teacher's answers | U | gap |
+|---|---|---|---|---|---|
+| Phi-4-mini | 53.5 -> 57.0 | 51.5 -> 58.9 | 54.2 -> 60.3 | 64.4 -> 66.1 | 10.9 -> **9.1** (3.1 to 15.1) |
+| Ministral | 70.7 -> 70.9 | 82.7 -> 82.9 | 81.6 -> 81.8 | 76.3 -> 77.8 | 5.6 -> 7.0 |
+
+Puzzles and programs move by at most 0.1. Phi-4-mini's cryptarithm gap is then below the 10-point rule, so, as for
+Ministral, no share and no protectable part is reported there: the column leaves Table 3 and the bar in Figure 4 is drawn like
+Ministral's. The per-seed results stay in the appendix. Phi-4-mini's self-training sets for cryptarithms contain replies cut
+off at the limit (118 of 1,491 and 73 of 1,392) and replies with two closing tags (184 and 174); they are not rebuilt, since
+no conclusion rests on them any more. §70 keeps its own rule for choosing the checkpoint (fixed before the runs); its test
+score is counted with the new rule.
+
+**(2) Phi-4-mini on the puzzles: 15.9 left, not 15.4.** §53 took the best attacker per seed; the paper's F-hat is the
+method with the highest three-seed mean (self-training on the teacher's answers, 55.0): U - F-hat = 70.9 - 55.0 = 15.9 (63%
+of the gap), as Appendix G already says.
+
+**(3) The renamed-copies students on programs collapsed.** §49 and §57 trained them (`B1r_*`) at the default lr 5e-4, not at the
+2e-4 that §39 set for copies and Appendix A states. Llama s124 answers (1,-1) to 969 of 1,000 test programs; Qwen s123 / s124
+give one answer to 999 / 1,000; Qwen s125 gives 61 different answers; the loss after step 30 peaks at 4.8-22 in these four.
+RL from them (B5r) and the votes of §71 inherit it. They are failed runs. The cryptarithm copies did not collapse (at least 991
+different answers of 1,000). Also, §55, §57 and §71 drew the votes at temperature 0.6; Appendix A says greedy, as on the puzzles.
+
+**What runs** (`scripts/129_prog_copies_lr.sh`, log `logs/prog_copies_lr.log`, GPUs 1 and 2, at most 7 claimed in all):
+- `B1r2_<B|Q>_s<123|124|125>` on programs: as `B1r` but `--lr 2e-4`; then `B5r2_*`: the same RL from them as `B5r`;
+  both scored on the 1,000 test programs as before; then greedy votes over the 5 renamed versions (`votes/greedy_B5r2_*`).
+- greedy votes for the existing cryptarithm students (`outputs/rg/crypt/votes/greedy_B5r_B_*`, `greedy_B5r2_Q_*`) and on the 500
+  validation programs (`outputs/rg/prog/votes/greedy_val_B5_<B|Q>_s123`, the students §49 chose T with).
+About 20 GPU-hours.
+
+**Fixed now.** T = 5. The three-seed means replace the cells "answers + copies", "+ RL" and "+ votes" for programs and "+ votes" for
+cryptarithms in Table 1, whatever they are; the old runs are reported in Appendix H as failed runs. If a cell is above RL from
+the untrained student (11.9 / 54.7) it becomes F-hat. A run that collapses again (fewer than 100 different answers on the
+test programs) is reported to the user, not rerun.
+
+**(4) Small corrections in the paper** (checked against the files): Ministral reaches the teacher's answer on 1,326 of 1,712 training
+puzzles, 77%, not 82% (a pilot's number); its reply lengths as three-seed means (4,553 and 6,998 tokens, not seed 123's
+4,412 and 7,068); repair curriculum 6.9-7.3%, not 8.6% (that is the infill run); the own-majority control on the puzzles (1.5%) is a
+three-seed mean; "largest loss 0.07" holds for the puzzles only; no validation puzzles exist for cryptarithms; Figure 7 still
+showed 0.9 for the untrained base student on MATH (0.8). Appendix A gains two details: the own-majority sets use only
+training problems on which the teacher's answer is readable, and the 300 first-step probe puzzles have seven people.
+Not changed: 81% on GSM8K (13.48 of 16.54 points is 81.5%, truncated by rounding of the stored means to 81).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
