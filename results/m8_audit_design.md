@@ -5074,6 +5074,28 @@ output `RL_prog_s<seed>/test_last/`. GPUs 0-6; GPU 7 stays free. About 7.5 GPU-h
 - (c) No other checkpoint is scored for this purpose, and none is chosen by its test score.
 - Known before scoring: at step 125 seed 125 already had about 30% of its training replies cut off at 8,192 tokens.
 
+**Outcome, read 2026-12-30 22:31.** All seven parts finished; 1,000 distinct programs per seed. About 20 GPU-hours (the
+estimate was 7.5; seed 125's replies run to the limit).
+
+| Phi-4-mini, programs, 16,384 tokens | 123 | 124 | 125 | mean |
+|---|---|---|---|---|
+| untrained | 36.0 | 37.6 | 33.8 | 35.8 |
+| self-training on the teacher's answers | 43.9 | 45.4 | 44.5 | 44.6 |
+| RL, last saved checkpoint (step 75 / 100 / 125) | 55.5 | 59.3 | 1.0 | 38.6 |
+| teacher's solutions (U) | 83.5 | 85.3 | 84.7 | 84.5 |
+
+- Rule (a): 38.6 is below 44.6, so RL is not F-hat and **39.9 stays**. RL minus self-training: +11.6 / +13.9 / -43.5, mean
+  -6.0 (t -86.7 to 74.7).
+- The mean hides two different results. Seeds 123 and 124 beat self-training by 11.6 (bootstrap over programs 7.8 to
+  15.4) and 13.9 (10.2 to 17.5), and leave 28.0 and 26.0 points to U. On those seeds 39.9 overstates what is left.
+- Seed 125 is a breakdown, not a scoring fault: the adapter has no non-finite values, the scorer is the one used for the
+  other two, and 989 of 1,000 replies do not finish, 834 of them ending in an exact loop ("Wait, no."). Seed 124 has the
+  start of the same (64 unfinished, 29 in a loop).
+- Not explained: at the training step right after this checkpoint 48% of the replies finished within 8,192 tokens, in the
+  test 1%. Training samples with top-p 1.0 and scoring with 0.95, which makes a loop harder to leave; this is a guess and
+  was not tested.
+- No earlier checkpoint of seed 125 exists (each run keeps only its latest), so this cannot be repaired without training.
+
 ## 69. The combined attack on programs: fine-tune on the open model's solutions, then RL on the teacher's answers (designed 2026-12-30 19:06, before any run; the user: "yes, start the combined attack on programs, use 7 gpus")
 
 **Why.** A defense leaves two sources untouched: the teacher's answers and an open model's solutions. The paper compares

@@ -157,6 +157,14 @@ for m, key in (("Qwen", "Q"), ("Llama", "B")):
                   ("RL, four epochs", "open model's solutions (R)"), ("RL, four epochs", "self-training, teacher's answers"),
                   ("RL, four epochs", "untrained")]
 
+# m8 §67-68: RL on Phi-4-mini, the last checkpoint saved before each run was stopped (steps 75 / 100 / 125). Own column
+# set, last, so that the resamples of the others do not move
+k = "Programs, Phi-4-mini: RL, stopped runs"
+COLUMNS[k] = COLUMNS["Programs, Phi-4-mini (16,384 tokens)"] + [
+    ("RL, last saved checkpoint", lambda s: from_tries(f"{P4}/RL_prog_s{s}/test_last", 16384))]
+COMPARE[k] = [("RL, last saved checkpoint", "self-training, teacher's answers"), ("RL, last saved checkpoint", "untrained"),
+              ("teacher's solutions (U)", "RL, last saved checkpoint")]
+
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),
                                        ("answers only (B1)", "self-training, teacher's answers"),
