@@ -5074,6 +5074,35 @@ output `RL_prog_s<seed>/test_last/`. GPUs 0-6; GPU 7 stays free. About 7.5 GPU-h
 - (c) No other checkpoint is scored for this purpose, and none is chosen by its test score.
 - Known before scoring: at step 125 seed 125 already had about 30% of its training replies cut off at 8,192 tokens.
 
+## 69. The combined attack on programs: fine-tune on the open model's solutions, then RL on the teacher's answers (designed 2026-12-30 19:06, before any run; the user: "yes, start the combined attack on programs, use 7 gpus")
+
+**Why.** A defense leaves two sources untouched: the teacher's answers and an open model's solutions. The paper compares
+attackers that use one of them and tried one combination (F_D: the open model's solutions filtered by the teacher's
+answers, fine-tuning only, seed 123, puzzles and cryptarithms). A reviewer's point W2: Section 5 says RL on the answers
+helps a student that can perform the steps, so the open model's solutions followed by RL should be strong. If it beats
+both single sources, U - max(R, F-hat) overstates what a defense can protect.
+
+**What runs.** Llama and Qwen, programs, seeds 123 / 124 / 125. Start: the seed's own student trained on the open model's
+solutions (`WC_<B|Q>_s<seed>/adapter`; test 17.8 / 22.0 / 22.4 and 22.1 / 22.2 / 20.8; about 1,100-1,200 tokens per reply).
+Then RL exactly as §62: `kk_grpo.py --reward exact`, the teacher's answers to 1,998 programs, 16 x 8 replies per step, two
+epochs (248 steps), 4,096 tokens, temperature 0.8, lr 1e-5, Dr. GRPO, KL 1e-4 to the untrained student. Outputs
+`outputs/rg/prog/students/WCRL_<B|Q>_s<seed>/`; the end adapter (`test/`) and step 125 (`test_ckpt_0125/`) scored on the 1,000
+test programs at 8,192 tokens. Launcher `scripts/126_prog_combined.sh`, log `logs/prog_combined.log`, one GPU per run on
+GPUs 1-7, never more than 7 GPUs with the §68 scoring; GPU 0 is left out because another user started on it.
+
+**Fixed now.**
+- (a) The attack's number is the three-seed mean of the end adapters. The protectable part becomes U - max(R, F-hat,
+  combined): if the combined attack has the highest mean for a student, every number that uses that student's bound
+  changes. Intervals: seed-paired t and the paired bootstrap over programs. If it does not, the bound stays.
+- (b) It is reported either way, for both students, all three seeds. Step 125 is a curve point only.
+- (c) RL from the untrained student is reported after four epochs (11.9 and 54.7; after two, 9.2 and 41.3). At equal
+  length the comparison is with the two-epoch numbers. If the combined attack beats those, or its end adapter beats step
+  125 by 5 points or more, two more epochs are proposed to the user; nothing is extended without a yes.
+- (d) Not run: RL rewarded by the student's own majority answers from this start. Without it a gain cannot be split
+  between the teacher's answers and RL itself; the bound does not need the split.
+
+**Cost.** About 20 GPU-hours of training per run (§62: 18-21) plus scoring: about 125 GPU-hours.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
