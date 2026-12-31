@@ -5125,6 +5125,29 @@ GPUs 1-7, never more than 7 GPUs with the §68 scoring; GPU 0 is left out becaus
 
 **Cost.** About 20 GPU-hours of training per run (§62: 18-21) plus scoring: about 125 GPU-hours.
 
+**Outcome (2026-12-31 17:27; all six runs finished without errors, 2026-12-31 17:24; 105 GPU-hours of training).** Test programs solved (%),
+seeds 123 / 124 / 125, mean (95% t):
+
+| | Llama | Qwen |
+|---|---|---|
+| start: open model's solutions (R) | 17.8 / 22.0 / 22.4, 20.7 | 22.1 / 22.2 / 20.8, 21.7 |
+| after one epoch (step 125) | 19.6 / 20.8 / 19.1, 19.8 | 46.5 / 51.2 / 45.8, 47.8 |
+| **both sources, end** | 22.6 / 21.7 / 21.2, **21.8** (20.1 to 23.6) | 71.9 / 73.9 / 70.3, **72.0** (67.6 to 76.5) |
+| RL from the untrained student, two / four epochs | 9.2 / 11.9 | 41.3 / 54.7 |
+| teacher's solutions (U) | 66.1 / 64.5 / 64.9, 65.2 | 71.0 / 72.6 / 70.1, 71.2 |
+| U - both sources | +43.3 (42.2 to 44.5) | **-0.8** (-2.2 to 0.6) |
+| both sources - R | +1.1 (-6.9 to 9.1) | +50.3 (47.4 to 53.3) |
+
+Rule (a): the combined attack has the highest mean for both students, so it sets both bounds on programs: 43.3 points (70% of the
+gap) for Llama, was 44.4; **nothing for Qwen**, was 16.6. Qwen's combined student is above U on all three seeds, solves programs
+U does not (about 160 of 1,000 each way), and replies in 2,109-2,287 tokens (U 2,509-2,645). Finished replies 99-100%. No
+test program is in the training set. Llama's reward stayed at 0.19-0.20 throughout.
+Defenses against the new bound: summary -13.1 (-15.2 to -11.0) and -64.0 (-68.1 to -59.8), rewriting -6.1 (-7.3 to -4.8; it was not
+resolved against R) and -57.6 (-69.4 to -45.9). ADS's Qwen student (70.3) is below it too (-1.7, -2.4 to -1.1).
+Rule (c): the condition for proposing two more epochs is met (above the two-epoch 9.2 / 41.3). Recommendation to the user: not
+needed, Qwen is already at U and Llama does not learn from this reward.
+The bounds on the puzzles and cryptarithms do not include this attack; it has not been run there.
+
 ## 70. RL for Phi-4-mini on programs with early stopping (designed 2026-12-31 00:49, before any run; the user: "yes, set up the three Phi-4-mini runs with early stopping")
 
 **Why.** §67's runs broke down between steps 88 and 128 and §68 could score only the last checkpoint each had kept: 55.5 /

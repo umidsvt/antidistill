@@ -170,6 +170,17 @@ k = "Cryptarithms, Phi-4-mini: gap"
 COLUMNS[k] = COLUMNS["Cryptarithms, Phi-4-mini (16,384 tokens)"]
 COMPARE[k] = [("teacher's solutions (U)", "untrained")]
 
+# m8 §69: both sources combined on programs: RL on the teacher's answers from the student trained on the open model's
+# solutions (two epochs; one: step 125). Own columns, last, for the same reason
+for m, key in (("Llama", "B"), ("Qwen", "Q")):
+    k = f"Programs, {m}: both sources"
+    COLUMNS[k] = COLUMNS[f"Programs, {m}: four epochs"] + [
+        (n, (lambda t, key: lambda s: from_tries(f"{G}/WCRL_{key}_s{s}/{t}"))(t, key))
+        for n, t in (("both sources, one epoch", "test_ckpt_0125"), ("both sources", "test"))]
+    COMPARE[k] = [("teacher's solutions (U)", "both sources"), ("both sources", "open model's solutions (R)"),
+                  ("both sources", "RL, four epochs"), ("both sources", "RL from the untrained student"),
+                  ("both sources", "both sources, one epoch"), ("both sources", "untrained")]
+
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),
                                        ("answers only (B1)", "self-training, teacher's answers"),
