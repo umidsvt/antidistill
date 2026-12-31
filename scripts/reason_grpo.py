@@ -72,6 +72,8 @@ def main() -> None:
                     help="keep one trainer checkpoint (adapter, optimizer, scheduler, data position) every N steps")
     ap.add_argument("--resume", action="store_true", help="continue from the latest trainer checkpoint, if any")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--warmup", type=float, default=0.03, help="warm-up steps; below 1: share of all steps")
+    ap.add_argument("--holdout", default="", help="jsonl whose ids are left out of training (m8 §70)")
     ap.add_argument("--check-reward", default="", help="stored tries.jsonl files (comma-separated): check the reward and exit")
     a = ap.parse_args()
 
@@ -117,14 +119,16 @@ def main() -> None:
         def render(user):
             return hf_prompt(tok, a.model, user)
     tries = {t["id"]: t["tries"][0] for t in map(json.loads, open(TEACHER[a.task]))}
+    held = {json.loads(l)["id"] for l in open(a.holdout)} if a.holdout else set()
     data, prompt_tokens = [], []
     for r in map(json.loads, open(POOL[a.task])):
         ans = tries[r["id"]]["parsed"]
-        if ans is None:
+        if ans is None or r["id"] in held:
             continue
         p = render(user_text(a.task, r))
         prompt_tokens.append(len(tok(text=[p])["input_ids"][0]))
         data.append({"prompt": p, "row_json": json.dumps(r), "teacher_json": json.dumps(ans)})
+    print(json.dumps({"training_problems": len(data), "held_out": len(held)}), flush=True)
     if a.limit:
         data = data[:a.limit]
 
@@ -191,7 +195,7 @@ def main() -> None:
     gen_per_step = a.num_generations * a.prompts_per_step
     args = GRPOConfig(
         output_dir=str(out / "trainer"), seed=a.seed, bf16=True,
-        learning_rate=a.lr, lr_scheduler_type="constant_with_warmup", warmup_steps=0.03, weight_decay=0.0,  # < 1: a ratio
+        learning_rate=a.lr, lr_scheduler_type="constant_with_warmup", warmup_steps=a.warmup, weight_decay=0.0,  # < 1: a ratio
         beta=a.beta, loss_type="dr_grpo", scale_rewards="none",
         num_train_epochs=a.epochs, max_steps=a.max_steps,
         per_device_train_batch_size=a.micro_batch, gradient_accumulation_steps=gen_per_step // a.micro_batch,
@@ -273,7 +277,7 @@ def main() -> None:
     meta = {"method": "GRPO, reward exact (teacher's answer after </think>)", "student": a.model, "task": a.task,
             "seed": a.seed, "prompts": len(data), "steps": trainer.state.global_step, "lr": a.lr, "beta": a.beta,
             "num_generations": a.num_generations, "prompts_per_step": a.prompts_per_step, "epochs": a.epochs,
-            "max_completion": a.max_completion, "temperature": temperature, "top_p": a.top_p,
+            "warmup": a.warmup, "held_out": len(held), "max_completion": a.max_completion, "temperature": temperature, "top_p": a.top_p,
             "vllm_mem": a.vllm_mem, "loss_type": "dr_grpo", "minutes_per_step": per_step,
             "mean_tokens_per_step": [x.get("completions/mean_length") for x in log if "completions/mean_length" in x],
             "reward_per_step": [x.get("reward") for x in log if "reward" in x],

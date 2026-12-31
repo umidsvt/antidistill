@@ -5125,6 +5125,41 @@ GPUs 1-7, never more than 7 GPUs with the §68 scoring; GPU 0 is left out becaus
 
 **Cost.** About 20 GPU-hours of training per run (§62: 18-21) plus scoring: about 125 GPU-hours.
 
+## 70. RL for Phi-4-mini on programs with early stopping (designed 2026-12-31 00:49, before any run; the user: "yes, set up the three Phi-4-mini runs with early stopping")
+
+**Why.** §67's runs broke down between steps 88 and 128 and §68 could score only the last checkpoint each had kept: 55.5 /
+59.3 / 1.0. Two seeds beat self-training (44.6), so 39.9 is probably too high, but there is no usable three-seed number.
+The usual remedy is early stopping: save checkpoints and choose one on held-out problems.
+
+**What runs.** Three new runs from the untrained student, seeds 123 / 124 / 125. Training as §67 (`reason_grpo.py`: 16 x 8
+replies per step, 8,192 tokens, temperature 0.8, top-p 1.0, lr 1e-5 after 8 warm-up steps, Dr. GRPO, KL 1e-4, §67's guard), with
+three changes: 100 steps instead of 248; a checkpoint kept every 25 steps; 198 of the 1,998 training programs with a teacher
+answer held out (`data/prog/p3_rl_heldout.jsonl`, drawn once with `random.Random(0)`, the same for all seeds). 100 steps use
+1,600 of the remaining 1,800 programs once each, so the attacker still has the same 2,000 teacher answers in total.
+
+**Fixed now.**
+- (a) Choice: checkpoints 25 / 50 / 75 / 100 each answer the 198 held-out programs once (16,384 tokens, temperature 0.8, top-p
+  0.95, the seed's sampling seed). The one whose answers agree most often with the *teacher's* answers is taken, ties to
+  the earlier; an unfinished reply counts as no agreement. The true answers and the test set are not used. If the guard
+  stops a run, the checkpoints saved before the stop are the candidates.
+- (b) Only the chosen checkpoint is scored on the 1,000 test programs, as every Phi-4-mini student.
+- (c) The number is the three-seed mean of the chosen checkpoints. If it is above self-training (44.6), RL is F-hat for
+  Phi-4-mini on programs and 39.9 becomes U minus it (t intervals over seeds, paired bootstrap over programs); if not, 39.9
+  stays. It is reported either way, for all three seeds, and replaces §68's numbers in Section 5.
+- (d) The appendix keeps the account of the two earlier attempts and §68's three scores.
+- Known before the runs: the length of 100 steps was chosen after seeing where §67's runs broke down (88-128) and §68's
+  test scores. The choice within a run uses held-out programs only.
+
+**Cost.** Per seed about 34 GPU-hours of training, 3 of held-out scoring and 3.3 of test scoring: about 120 GPU-hours.
+Launcher `scripts/127_phi_prog_rl_es.sh`, log `logs/phi_prog_rl_es.log`, outputs `outputs/reasoning2/phi4mr/RLes_prog_s<seed>/`. One
+GPU per seed, at most 7 claimed together with §69: one seed starts on GPU 5, the others when §69's runs end.
+
+**Other cells, estimates only (not planned).** From measured step times (20.3 min at 8,192 tokens, 43 at 16,384) scaled by the
+untrained student's mean reply length. Puzzles: 26% of the replies are cut off at 8,192 tokens before training, close to the
+guard's 30%; about 145 GPU-hours at 8,192 and 310 at 16,384 for three seeds. Cryptarithms: 61% cut off at 8,192, so 16,384 is
+needed (29% still cut off): about 515 GPU-hours. Ministral on cryptarithms: not run; its gap (5.6) is below the 10-point rule
+and self-training (82.7) is already above U (76.3).
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
