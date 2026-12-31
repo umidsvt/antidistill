@@ -5160,6 +5160,21 @@ guard's 30%; about 145 GPU-hours at 8,192 and 310 at 16,384 for three seeds. Cry
 needed (29% still cut off): about 515 GPU-hours. Ministral on cryptarithms: not run; its gap (5.6) is below the 10-point rule
 and self-training (82.7) is already above U (76.3).
 
+## 71. Votes for the copies + RL students on programs (designed 2026-12-31 01:59, before any run; the user: "yes, run the votes on programs and fill Table 1")
+
+**Why.** Table 1's "+ votes" cells for programs are empty: §49 chose T on the validation programs with the best attacker
+(B5) and got T = 1, that is no voting. The row reports votes of the copies + RL student, so its cells can be measured as on
+cryptarithms (§55, §57).
+
+**What runs.** No training. `outputs/rg/prog/students/B5r_<B|Q>_s<123|124|125>` answer the 1,000 test programs and 4 renamed
+versions of each (`data/prog/p3_test_v5.jsonl`, 5,000 prompts; `rg_pilot.py`, 8,192 tokens, the seed of the run), then
+`scripts/rg_vote.py --task prog`. Launcher `scripts/128_prog_votes.sh`, log `logs/prog_votes.log`, outputs
+`outputs/rg/prog/votes/test_B5r_<B|Q>_s<seed>/`. One GPU, about 20 minutes, when one is free (at most 7 claimed in total).
+
+**Fixed now.** T = 5, as on cryptarithms; T = 1 and 3 are recorded here only. The three-seed means go into Table 1 whatever
+they are, and the caption says that votes did not help on the validation programs. If a cell were above RL from the
+untrained student (11.9 / 54.7) it would become F-hat; without votes these students solve 1.0 and 0.3.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
