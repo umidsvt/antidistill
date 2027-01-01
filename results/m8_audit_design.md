@@ -5276,6 +5276,39 @@ for its two tasks: 16-40 points, 62-82%. (4): all applied; the control on the pu
 has its own script (`make_ladder.py`). `reason_eval.py` is unchanged while §70 runs: its printed rate still requires a finished
 reply, so §70's test score must be recomputed from the tries file.
 
+## 73. The combined attack on the puzzles and cryptarithms, Qwen, seed 123 (designed 2026-12-31 21:41, before any run; the user: "yes, start the two Qwen runs and add the sentence")
+
+**Why.** §69 removed everything there was to protect for Qwen on programs. The same attack was not run on the other two
+tasks, so their bounds (Qwen: 34.4 points on the puzzles, 16.6-18 on cryptarithms) may be too high too. One seed per task
+first, with the student that gained most in §69.
+
+**What runs.** Start: the seed-123 Qwen student trained on the open 7B reasoning model's solutions (puzzles
+`outputs/kk_open/D_Q_s123`, 21.8% of the fresh test set; cryptarithms `WD_Q_s123`, 34.2%). Then RL as §69 (`kk_grpo.py
+--reward exact`, the teacher's answers, 16 x 8 replies per step, two epochs, temperature 0.8, lr 1e-5, Dr. GRPO, KL 1e-4 to
+the untrained student), with one difference: replies up to 8,192 tokens, the scoring budget, instead of 4,096, because these
+students write 5,555 and 7,258 tokens on average (finished within 4,096: 40% and 10%; within 8,192: 61% and 27%). Micro-batch 1
+instead of 2 for memory. Puzzles: 1,712 prompts, 214 steps, output `kk_phase2/students/QDRL_s123`, scored on the fresh test
+set. Cryptarithms: 1,510 prompts, 189 steps, output `rg/crypt/students/WDRL_Q_s123`, scored on the 1,000 test puzzles. End
+adapter and one checkpoint halfway (107 / 100), 8,192 tokens.
+Launcher `scripts/130_combined_qwen_s123.sh`, log `logs/combined_qwen.log`: puzzles when the §72 reruns have finished,
+cryptarithms when the next GPU frees up, never more than 4 GPUs claimed in total. A trainer checkpoint every 20 steps, so a
+run that dies continues (`kk_grpo.py --resume-every/--resume`, new, off by default). Each run first passes a short check on its
+GPU (two small steps, a resume, a third).
+Checked without a GPU: the reward's parser gives the stored score on 1,000 of 1,000 test replies of each start student; no test
+problem is in the training sets.
+
+**Fixed now.**
+- (a) The number is the end adapter's. Compared with the strongest attacker without the teacher's reasoning at seed 123:
+  puzzles, the answers-only attacker; cryptarithms, the open model's solutions.
+- (b) 5 points or more above it (the rule of F_D, §59): propose seeds 124 and 125 (and Llama) to the user. Less: stop. Nothing
+  more runs without a yes.
+- (c) Reported either way. The bounds in the paper are three-seed means, so one seed does not change them; if (b) is met and
+  no more seeds run, the paper says that this seed goes below the bound.
+- (d) The halfway checkpoint is a curve point only. If the run breaks down (reward of the last 20 steps below the first 20),
+  that is reported; nothing is rerun without the user.
+
+**Cost.** From §69 (4.5 minutes per step at 1,500 tokens): about 60 and 70 hours of training on one GPU each.
+
 ## Sources
 
 - Kim et al., arXiv 2603.15500 (local PDF, Tables 5 and 7, Appendix E).
