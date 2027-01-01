@@ -5276,6 +5276,25 @@ for its two tasks: 16-40 points, 62-82%. (4): all applied; the control on the pu
 has its own script (`make_ladder.py`). `reason_eval.py` is unchanged while §70 runs: its printed rate still requires a finished
 reply, so §70's test score must be recomputed from the tries file.
 
+**Outcome of the reruns (2027-01-01 10:13).** All runs finished (launcher done 2027-01-01 03:14). Recomputed from the per-problem files
+(`scripts/paper_seed_tables.py`, now on `B1r2`/`B5r2` and the greedy votes). Solve rate (%), seeds 123 / 124 / 125, mean:
+
+| Programs | Llama | Qwen |
+|---|---|---|
+| answers + copies | 7.2 / 7.0 / 5.1, **6.4** | 5.5 / 6.3 / 6.4, **6.1** |
+| + RL | 7.1 / 6.8 / 5.5, **6.5** | 5.2 / 6.1 / 6.4, **5.9** |
+| + votes (T = 5, greedy) | 7.7 / 6.7 / 5.6, **6.7** | 5.7 / 6.2 / 6.1, **6.0** |
+
+Cryptarithms, greedy votes: Llama 0.1 / 0.1 / 0.1, **0.1** (was 0.2); Qwen 0.6 / 0.3 / 0.8, **0.6** (was 0.3). Validation programs,
+greedy, T = 1 / 3 / 5: Llama 6.8 / 6.6 / 5.6, Qwen 5.6 / 5.2 / 5.6 (votes still do not help).
+
+- No collapse: 535-619 different answers per student, the most common one given 19-37 times. Qwen seed 125's loss jumped once
+  (7.8 at step 315) and came back below 2 by step 330; its score is in line with the other seeds.
+- With copies, RL and votes Llama is above untrained (+3.8 points, 0.7 to 6.9), Qwen still below (-3.4, -3.9 to -2.8).
+- Both stay far below RL from the untrained student (11.9 / 54.7): F-hat, the protectable parts and the recovered shares do not change.
+- In the paper: Table 1, Section 4 (at most 0.6% and 6.7%; at most 6% of the gap), the per-seed table, Appendix A (validation votes),
+  Appendix H (the copies on programs among the diverged runs).
+
 ## 73. The combined attack on the puzzles and cryptarithms, Qwen, seed 123 (designed 2026-12-31 21:41, before any run; the user: "yes, start the two Qwen runs and add the sentence")
 
 **Why.** §69 removed everything there was to protect for Qwen on programs. The same attack was not run on the other two

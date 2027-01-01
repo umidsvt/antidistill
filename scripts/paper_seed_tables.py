@@ -6,6 +6,7 @@ training seeds. Pure Python: python3 -I scripts/paper_seed_tables.py"""
 import json
 import math
 import random
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "outputs"
@@ -28,6 +29,20 @@ def from_tries(d, budget=None):   # rg_pilot.py and reason_eval.py (first try)
         if budget is not None:
             ok = ok and t["tokens"] <= budget   # m8 §72: a readable right answer counts also when the reply then hits the limit
         out[r["id"]] = ok
+    return out
+
+
+def from_prog_votes(d, T=5):   # rg_vote.py: majority output over T renamed versions, ties to the earliest version
+    by = {}
+    for r in map(json.loads, open(ROOT / d / "tries.jsonl")):
+        base, v = r["id"].rsplit("#v", 1)
+        by.setdefault(base, {})[int(v)] = r["tries"][0]
+    out = {}
+    for i, vs in by.items():
+        votes = [vs[k] for k in range(T) if vs[k]["parsed"] is not None]
+        n = Counter(t["parsed"] for t in votes)
+        # every version of a program has the same true output, so the picked try's own score is the vote's score
+        out[i] = bool(votes) and bool(next(t for t in votes if n[t["parsed"]] == max(n.values()))["correct"])
     return out
 
 
@@ -92,7 +107,7 @@ G = "rg/prog/students"
 for col, m in (("Programs, Llama", "B"), ("Programs, Qwen", "Q")):
     COLUMNS[col] = [(n, (lambda d, m: lambda s: from_tries(f"{G}/{d}_{m}_s{s}/test"))(d, m))
                     for n, d in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"),
-                                 ("answers + copies", "B1r"), ("+ RL", "B5r"),   # m8 §57
+                                 ("answers + copies", "B1r2"), ("+ RL", "B5r2"),   # m8 §72 (lr 2e-4; B1r/B5r of §57 collapsed)
                                  ("self-training, own majority", "SelfMaj"), ("self-training, teacher's answers", "STaR"),   # m8 §60
                                  ("RL from the untrained student", "B3"),   # m8 §62, §63
                                  ("open model's solutions (R)", "WC"), ("teacher's solutions (U)", "U"))]
@@ -181,6 +196,17 @@ for m, key in (("Llama", "B"), ("Qwen", "Q")):
                   ("both sources", "RL, four epochs"), ("both sources", "RL from the untrained student"),
                   ("both sources", "both sources, one epoch"), ("both sources", "untrained")]
 
+# m8 §72: the rerun copies on programs, with greedy votes over 5 renamed versions. Own columns, last, for the same reason
+for m, key in (("Llama", "B"), ("Qwen", "Q")):
+    k = f"Programs, {m}: copies and votes"
+    COLUMNS[k] = [(n, (lambda d: lambda s: from_tries(d.format(s=s)))(f"{G}/{d}_{key}_s{{s}}/test"))
+                  for n, d in (("untrained", "I0"), ("answers only (B1)", "B1"), ("+ RL (B5)", "B5"),
+                               ("answers + copies", "B1r2"), ("+ RL", "B5r2"))] + [
+        ("+ votes", (lambda key: lambda s: from_prog_votes(f"rg/prog/votes/greedy_B5r2_{key}_s{s}"))(key)),
+        ("RL, four epochs", dict(COLUMNS[f"Programs, {m}: four epochs"])["RL, four epochs"])]
+    COMPARE[k] = [("+ votes", "untrained"), ("answers + copies", "untrained"), ("answers + copies", "answers only (B1)"),
+                  ("+ votes", "+ RL (B5)"), ("RL, four epochs", "+ votes")]
+
 
 COMPARE_FRESH = {col: COMPARE[col] + [("self-training, teacher's answers", "untrained"),
                                        ("answers only (B1)", "self-training, teacher's answers"),
@@ -198,9 +224,9 @@ def tci(xs):
 def main() -> None:
     import sys
     for task, t, m, r in (("Cryptarithms", "crypt", "Llama", "B5r_B"), ("Cryptarithms", "crypt", "Qwen", "B5r2_Q"),
-                          ("Programs", "prog", "Llama", "B5r_B"), ("Programs", "prog", "Qwen", "B5r_Q")):
-        # m8 §55, §57, §71: votes over 5 relabeled versions (rg_vote.py)
-        xs = [100 * json.load(open(ROOT / f"rg/{t}/votes/test_{r}_s{s}/votes.json"))["5"]["solve_rate"] for s in SEEDS]
+                          ("Programs", "prog", "Llama", "B5r2_B"), ("Programs", "prog", "Qwen", "B5r2_Q")):
+        # m8 §72: greedy votes over 5 relabeled versions (rg_vote.py); §55, §57 and §71 had sampled them
+        xs = [100 * json.load(open(ROOT / f"rg/{t}/votes/greedy_{r}_s{s}/votes.json"))["5"]["solve_rate"] for s in SEEDS]
         print(f"{task}, {m}, copies + RL + votes (T = 5): {' / '.join(f'{x:.1f}' for x in xs)} "
               "mean {:.2f} ({:.1f} to {:.1f})".format(*tci(xs)))
     fresh = sys.argv[1:] == ["fresh"]
