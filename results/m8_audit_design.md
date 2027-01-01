@@ -5300,7 +5300,7 @@ problem is in the training sets.
 **Fixed now.**
 - (a) The number is the end adapter's. Compared with the strongest attacker without the teacher's reasoning at seed 123:
   puzzles, the answers-only attacker; cryptarithms, the open model's solutions.
-- (b) 5 points or more above it (the rule of F_D, §59): propose seeds 124 and 125 (and Llama) to the user. Less: stop. Nothing
+- (b) 5 points or more above it (the rule of F_D, §51): propose seeds 124 and 125 (and Llama) to the user. Less: stop. Nothing
   more runs without a yes.
 - (c) Reported either way. The bounds in the paper are three-seed means, so one seed does not change them; if (b) is met and
   no more seeds run, the paper says that this seed goes below the bound.
